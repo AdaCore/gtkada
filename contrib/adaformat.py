@@ -2990,6 +2990,8 @@ class Package(object):
 
             if self.doc:
                 result.append(format_doc(self.doc, indent=""))
+            else:
+                result.append("--")
 
             result.append("")
             result.append('pragma Warnings (Off, "*is already use-visible*");')
