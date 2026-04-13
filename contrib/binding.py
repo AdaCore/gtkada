@@ -433,14 +433,18 @@ class GIR(object):
         """A debug form of element"""
         return tostring(element)
 
-    def get_package(self, name, ctype, doc=""):
+    def get_package(self, name, ctype, doc="", original_name=""):
         """Return a handle to an Ada package"""
         if not name.lower() in self.packages:
             pkg = self.packages[name.lower()] = Package(
-                name=name, doc=gtkada.get_pkg(ctype).get_doc()
+                name=name,
+                doc=gtkada.get_pkg(ctype).get_doc(),
+                original_name=original_name,
             )
         else:
             pkg = self.packages[name.lower()]
+            if original_name and not pkg.original_name:
+                pkg.original_name = original_name
 
         if doc:
             pkg.doc = [doc] + pkg.doc
@@ -4196,8 +4200,20 @@ end "+";"""
                 raise Exception("Can't override %s for a package with 'into'" % oldtype)
             naming.add_type_exception(override=True, cname=self.ctype, type=newtype)
 
+        gir_namespace = ""
+        namespace_node = self.rootNode.find(namespace)
+        if namespace_node is not None:
+            gir_namespace = namespace_node.get("name", "")
+
+        original_name = self.node.get("name") or ""
+        if gir_namespace and original_name:
+            original_name = "%s.%s" % (gir_namespace, original_name)
+
         self.pkg = gir.get_package(
-            into or self.ada_package_name, ctype=self.ctype, doc=girdoc
+            into or self.ada_package_name,
+            ctype=self.ctype,
+            doc=girdoc,
+            original_name=original_name,
         )
 
         if self.gtkpkg.ada_elaborate_body():
