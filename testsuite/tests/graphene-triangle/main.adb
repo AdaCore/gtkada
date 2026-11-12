@@ -78,6 +78,29 @@ procedure Main is
       end;
    end Test_Geometry_And_Coordinates;
 
+   procedure Test_Boolean_Return_Abi with Convention => C;
+   procedure Test_Boolean_Return_Abi is
+      A : aliased Graphene_Point3D_T := (0.0, 0.0, 0.0);
+      Other_A : aliased Graphene_Point3D_T := (1.0, 0.0, 0.0);
+      B : aliased Graphene_Point3D_T := (2.0, 0.0, 0.0);
+      C : aliased Graphene_Point3D_T := (0.0, 2.0, 0.0);
+      Triangle, Different : aliased Graphene_Triangle_T;
+      Ignored : access Graphene_Triangle_T;
+   begin
+      --  Regression for graphene-triangle.bool-return-abi: equality must
+      --  return False when the first vertices differ. The C result is a
+      --  _Bool; reading unspecified upper return bits as a Glib.Gboolean
+      --  can turn this early False result into True. Aliased records and
+      --  'Access pass the triangle storage to the GtkAda constructors.
+      Ignored := Init_From_Point3D
+        (Triangle'Access, A'Access, B'Access, C'Access);
+      Ignored := Init_From_Point3D
+        (Different'Access, Other_A'Access, B'Access, C'Access);
+      Assert_False
+        (Equal (Triangle'Access, Different'Access),
+         "Equal must return False for triangles with different first vertices");
+   end Test_Boolean_Return_Abi;
+
    procedure Test_Copy_And_Free with Convention => C;
    procedure Test_Copy_And_Free is
       A : aliased Graphene_Point3D_T := (-1.0, 2.0, 0.0);
@@ -111,5 +134,8 @@ begin
    Add_Func
      ("/graphene/triangle/copy-free",
       Test_Copy_And_Free'Unrestricted_Access);
+   Add_Func
+     ("/graphene/triangle/bool-return-abi",
+      Test_Boolean_Return_Abi'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;

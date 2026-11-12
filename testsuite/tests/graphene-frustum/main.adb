@@ -13,6 +13,7 @@ with Graphene.Matrix;  use Graphene.Matrix;
 with Graphene.Plane;   use Graphene.Plane;
 with Graphene.Point3d; use Graphene.Point3d;
 with Graphene.Sphere;  use Graphene.Sphere;
+with Graphene.Vec3;
 with Interfaces.C;     use Interfaces.C;
 
 procedure Main is
@@ -106,11 +107,58 @@ procedure Main is
       end;
    end Test_Planes_And_Copy_Helper;
 
+   procedure Test_Equal_Last_Plane with Convention => C;
+   procedure Test_Equal_Last_Plane is
+      Matrix : aliased Graphene_Matrix_T;
+      Original, Tilted : aliased Graphene_Frustum_T;
+      Planes : Graphene_Plane_Array6;
+      P0, P1, P2, P3, P4, P5 : aliased Graphene_Plane_T;
+      Normal, Offset, Sum : aliased Graphene.Vec3.Graphene_Vec3_T;
+      Ignored_Matrix  : access Graphene_Matrix_T;
+      Ignored_Frustum : access Graphene_Frustum_T;
+      Ignored_Plane   : access Graphene_Plane_T;
+      Ignored_Vector : access Graphene.Vec3.Graphene_Vec3_T;
+   begin
+      --  Regression for graphene-frustum.bool-return-abi: frustums whose
+      --  sixth plane has a different normal must compare unequal. Graphene
+      --  can return this last comparison as a C _Bool with nonzero upper
+      --  register bits; reading it as a full gboolean turns false into true.
+      Ignored_Matrix := Init_Identity (Matrix'Access);
+      Ignored_Frustum := Init_From_Matrix (Original'Access, Matrix'Access);
+      Get_Planes (Original'Access, Planes);
+
+      --  The constructor takes pointers, so copy the returned array elements
+      --  into aliased plane objects before passing their 'Access values.
+      --  Keep the first five planes equal to reach the sixth comparison.
+      P0 := Planes (1);
+      P1 := Planes (2);
+      P2 := Planes (3);
+      P3 := Planes (4);
+      P4 := Planes (5);
+      P5 := Planes (6);
+      Get_Normal (P5'Access, Normal'Access);
+      Ignored_Vector := Graphene.Vec3.Init (Offset'Access, 0.0, 0.5, 0.0);
+      Graphene.Vec3.Add (Normal'Access, Offset'Access, Sum'Access);
+      Graphene.Vec3.Normalize (Sum'Access, Normal'Access);
+      Ignored_Plane := Init
+        (P5'Access, Normal'Access, Get_Constant (P5'Access));
+      Ignored_Frustum := Init
+        (Tilted'Access, P0'Access, P1'Access, P2'Access,
+         P3'Access, P4'Access, P5'Access);
+
+      Assert_False
+        (Equal (Original'Access, Tilted'Access),
+         "Frustum.Equal must be false when the sixth plane normal differs");
+   end Test_Equal_Last_Plane;
+
 begin
    Glib.Test.Init;
    Add_Func ("/graphene/frustum/queries", Test_Queries'Unrestricted_Access);
    Add_Func
      ("/graphene/frustum/planes-copy-helper",
       Test_Planes_And_Copy_Helper'Unrestricted_Access);
+   Add_Func
+     ("/graphene/frustum/equal-last-plane",
+      Test_Equal_Last_Plane'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;

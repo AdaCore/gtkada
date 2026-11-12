@@ -64,11 +64,51 @@ procedure Main is
       Assert_True (Equal (First'Access, Same'Access));
    end Test_Equality;
 
+   --  Regression for graphene-vec3.bool-return-abi: a C _Bool false must
+   --  remain false in Ada, even when the upper return-register bits are set.
+   procedure Test_Inequality with Convention => C;
+   procedure Test_Inequality is
+      First, Different : aliased Graphene_Vec3_T;
+      Ignored : access Graphene_Vec3_T;
+   begin
+      --  Init returns its input pointer; aliased locals let the public Ada
+      --  API receive their addresses without allocating vectors on the heap.
+      Ignored := Init (First'Access, 1.0, -2.0, 3.5);
+      Ignored := Init (Different'Access, 10.0, 20.0, 30.0);
+      Assert_False
+        (Equal (First'Access, Different'Access),
+         "Equal must return false for vectors with different components");
+   end Test_Inequality;
+
+   --  Regression for graphene-vec3.bool-return-abi: Near must distinguish
+   --  vectors within epsilon from vectors well outside it. Reading its C
+   --  _Bool return as a wider gboolean can turn the latter result into true.
+   procedure Test_Near with Convention => C;
+   procedure Test_Near is
+      First, Close, Far : aliased Graphene_Vec3_T;
+      Ignored : access Graphene_Vec3_T;
+   begin
+      --  Keep the distances far from epsilon to avoid rounding boundaries.
+      Ignored := Init (First'Access, 1.0, -2.0, 3.5);
+      Ignored := Init (Close'Access, 1.001, -2.0, 3.5);
+      Ignored := Init (Far'Access, 10.0, 20.0, 30.0);
+      Assert_True
+        (Near (First'Access, Close'Access, 0.01),
+         "Near must return true for vectors within epsilon");
+      Assert_False
+        (Near (First'Access, Far'Access, 0.01),
+         "Near must return false for vectors outside epsilon");
+   end Test_Near;
+
 begin
    Glib.Test.Init;
    Add_Func
      ("/graphene/vec3/copy-free", Test_Copy_And_Free'Unrestricted_Access);
    Add_Func
      ("/graphene/vec3/equality", Test_Equality'Unrestricted_Access);
+   Add_Func
+     ("/graphene/vec3/inequality", Test_Inequality'Unrestricted_Access);
+   Add_Func
+     ("/graphene/vec3/near", Test_Near'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;

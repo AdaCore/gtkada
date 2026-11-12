@@ -1,6 +1,5 @@
---  Graphene.Size test for GtkAda's copy-and-free helper.
+--  Graphene.Size tests for equality and GtkAda's copy-and-free helper.
 --  No matching graphene_size C test exists in testsuite/c_tests/ to port.
---  Equal is omitted because its generated binding uses the wrong C bool type.
 
 with Ada.Command_Line;
 with Ada.Unchecked_Conversion;
@@ -45,10 +44,38 @@ procedure Main is
       end;
    end Test_Copy_And_Free;
 
+   --  Regression for graphene-size.bool-return-abi: Equal must return False
+   --  when either component differs. The C function returns _Bool, but the
+   --  defective binding reads a full Glib.Gboolean, so unspecified upper
+   --  return-register bits can turn a false result into True.
+   procedure Test_Equal with Convention => C;
+   procedure Test_Equal is
+      --  Aliased records and 'Access supply the pointers that Graphene's
+      --  record-based API expects; these sizes need no heap allocation.
+      A : aliased Graphene_Size_T := (Width => 4.0, Height => 8.0);
+      B : aliased Graphene_Size_T := (Width => 4.0, Height => 8.0);
+   begin
+      Assert_True
+        (Equal (A'Access, B'Access),
+         "Equal must return True for identical size components");
+
+      --  Keep widths equal to exercise a false result from the height check.
+      B.Height := 16.0;
+      Assert_False
+        (Equal (A'Access, B'Access),
+         "Equal must return False for sizes with different heights");
+
+      B := (Width => 16.0, Height => 8.0);
+      Assert_False
+        (Equal (A'Access, B'Access),
+         "Equal must return False for sizes with different widths");
+   end Test_Equal;
+
 begin
    Glib.Test.Init;
    Add_Func
      ("/graphene/size/copy-free",
       Test_Copy_And_Free'Unrestricted_Access);
+   Add_Func ("/graphene/size/equal", Test_Equal'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;

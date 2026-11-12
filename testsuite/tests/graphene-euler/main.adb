@@ -1,4 +1,4 @@
---  Graphene.Euler test for GtkAda's copy-and-free helper.
+--  Graphene.Euler tests for equality and GtkAda's copy-and-free helper.
 --  No graphene_euler test exists in testsuite/c_tests/ to port.
 
 with Ada.Command_Line;
@@ -44,10 +44,35 @@ procedure Main is
       end;
    end Test_Copy_And_Free;
 
+   procedure Test_Equal with Convention => C;
+   procedure Test_Equal is
+      --  Aliased records let the public initializers and Equal take 'Access.
+      A, B : aliased Graphene_Euler_T;
+      Ignored : access Graphene_Euler_T;
+   begin
+      Ignored := Init_With_Order
+        (A'Access, 10.0, 20.0, 30.0, Graphene_Euler_Order_Sxyz);
+      Ignored := Init_From_Euler (B'Access, A'Access);
+      Assert_True
+        (Equal (A'Access, B'Access),
+         "Equal must return true for identical Euler angles and order");
+
+      --  Regression for graphene-euler.bool-return-abi: C returns _Bool,
+      --  whereas the binding reads a wider Gboolean. Unspecified upper bits
+      --  can turn false into true. Distinct angles in the same order must
+      --  compare unequal, as promised by graphene_euler_equal.
+      Ignored := Init_With_Order
+        (B'Access, 40.0, 50.0, 60.0, Graphene_Euler_Order_Sxyz);
+      Assert_False
+        (Equal (A'Access, B'Access),
+         "Equal must return false for different Euler angles");
+   end Test_Equal;
+
 begin
    Glib.Test.Init;
    Add_Func
      ("/graphene/euler/copy-free",
       Test_Copy_And_Free'Unrestricted_Access);
+   Add_Func ("/graphene/euler/equal", Test_Equal'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;

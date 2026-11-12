@@ -1,4 +1,4 @@
---  Test GtkAda's Graphene.Vec4 copy-and-free helper.
+--  Test GtkAda's Graphene.Vec4 comparisons and copy-and-free helper.
 --  No matching C test for graphene_vec4 exists in testsuite/c_tests/.
 
 with Ada.Command_Line;
@@ -55,9 +55,53 @@ procedure Main is
       end;
    end Test_Copy_And_Free;
 
+   --  Regression for graphene-vec4.bool-return-abi: Equal must preserve
+   --  both true and false C _Bool results, rather than reading a gboolean.
+   procedure Test_Equality with Convention => C;
+   procedure Test_Equality is
+      First, Same, Different : aliased Graphene_Vec4_T;
+      Ignored : access Graphene_Vec4_T;
+   begin
+      --  Aliased locals supply the access parameters; Init returns its input
+      --  pointer, which is unused here. No heap allocation is needed.
+      Ignored := Init (First'Access, 1.0, -2.0, 3.5, -4.0);
+      Ignored := Init (Same'Access, 1.0, -2.0, 3.5, -4.0);
+      Ignored := Init (Different'Access, 1.5, -2.0, 3.5, -4.0);
+      Assert_True
+        (Equal (First'Access, Same'Access),
+         "Vec4.Equal must return True for identical components");
+      Assert_False
+        (Equal (First'Access, Different'Access),
+         "Vec4.Equal must return False for different components");
+   end Test_Equality;
+
+   --  Regression for graphene-vec4.bool-return-abi: a distance of 0.5 is
+   --  outside epsilon 0.1. Importing C _Bool as a 32-bit gboolean can turn
+   --  that false result into True by inspecting undefined upper bits.
+   procedure Test_Near with Convention => C;
+   procedure Test_Near is
+      First, Different : aliased Graphene_Vec4_T;
+      Ignored : access Graphene_Vec4_T;
+   begin
+      --  Pass aliased stack vectors via 'Access, as the public binding needs.
+      Ignored := Init (First'Access, 1.0, -2.0, 3.5, -4.0);
+      Ignored := Init (Different'Access, 1.5, -2.0, 3.5, -4.0);
+      Assert_True
+        (Near (First'Access, Different'Access, 0.6),
+         "Vec4.Near must return True within epsilon 0.6");
+      Assert_False
+        (Near (First'Access, Different'Access, 0.1),
+         "Vec4.Near must return False for distance 0.5 and epsilon 0.1");
+   end Test_Near;
+
 begin
    Glib.Test.Init;
    Add_Func
      ("/graphene/vec4/copy-free", Test_Copy_And_Free'Unrestricted_Access);
+   --  Unrestricted_Access registers nested C-convention callbacks with GLib.
+   Add_Func
+     ("/graphene/vec4/equality", Test_Equality'Unrestricted_Access);
+   Add_Func
+     ("/graphene/vec4/near", Test_Near'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;

@@ -127,6 +127,43 @@ procedure Main is
       Assert_False (Intersects_Triangle (Miss_Ray'Access, Triangle'Access));
    end Test_Equality_And_Intersections;
 
+   procedure Test_Equality_Z_Components with Convention => C;
+   procedure Test_Equality_Z_Components is
+      Origin : aliased Graphene.Point3d.Graphene_Point3D_T :=
+        (0.0, 0.0, 0.0);
+      Other_Origin : aliased Graphene.Point3d.Graphene_Point3D_T :=
+        (0.0, 0.0, 1.0);
+      Direction : aliased Graphene.Vec3.Graphene_Vec3_T;
+      Ray, Other_Ray : aliased Graphene_Ray_T;
+      Ignored_Vec : access Graphene.Vec3.Graphene_Vec3_T;
+      Ignored_Ray : access Graphene_Ray_T;
+   begin
+      --  Regression for graphene-ray.bool-return-abi: distinct Z components
+      --  can leave nonzero upper return-register bits in Graphene's SIMD
+      --  equality path, even though its C _Bool result is false. Reading
+      --  that result as a full gboolean incorrectly reports equal rays.
+      --  Use aliased records and 'Access for the C-backed initializers;
+      --  their returned pointers refer to the supplied storage.
+      Ignored_Vec := Graphene.Vec3.Init
+        (Direction'Access, 0.0, 0.0, 1.0);
+      Ignored_Ray := Init (Ray'Access, Origin'Access, Direction'Access);
+      Ignored_Ray := Init
+        (Other_Ray'Access, Other_Origin'Access, Direction'Access);
+      Assert_False
+        (Equal (Ray'Access, Other_Ray'Access),
+         "Equal must return False for rays with different Z origins");
+
+      --  Equal also compares directions after matching origins. Opposite
+      --  unit Z directions must compare unequal through that path as well.
+      Ignored_Vec := Graphene.Vec3.Init
+        (Direction'Access, 0.0, 0.0, -1.0);
+      Ignored_Ray := Init
+        (Other_Ray'Access, Origin'Access, Direction'Access);
+      Assert_False
+        (Equal (Ray'Access, Other_Ray'Access),
+         "Equal must return False for rays with opposite Z directions");
+   end Test_Equality_Z_Components;
+
 begin
    Glib.Test.Init;
    Add_Func
@@ -135,5 +172,8 @@ begin
    Add_Func
      ("/graphene/ray/equality-intersections",
       Test_Equality_And_Intersections'Unrestricted_Access);
+   Add_Func
+     ("/graphene/ray/equality-z-components",
+      Test_Equality_Z_Components'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;

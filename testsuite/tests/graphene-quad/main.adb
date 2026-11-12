@@ -51,8 +51,7 @@ procedure Main is
       --  The type getter should return Graphene's registered boxed type.
       Assert_True (Graphene.Quad.Get_Type /= Glib.GType_Invalid);
 
-      --  Constructing from a rectangle preserves its bounds. Contains is not
-      --  called because its current C _Bool to Glib.Gboolean binding is wrong.
+      --  Constructing from a rectangle preserves its bounds.
       Ignored_Rect := Graphene.Rect.Init (Rect'Access, 0.0, 0.0, 10.0, 8.0);
       Ignored_Quad := Init_From_Rect (Quad'Access, Rect'Access);
       Graphene.Quad.Bounds (Quad'Access, Bounds'Access);
@@ -143,6 +142,30 @@ procedure Main is
       end;
    end Test_Copy_And_Free;
 
+   --  Regression for graphene-quad.bool-return-abi: Contains must preserve
+   --  both true and false C _Bool results. Reading the result as a wider
+   --  Glib.Gboolean can mistake an outside point for an inside point.
+   procedure Test_Contains with Convention => C;
+   procedure Test_Contains is
+      Rect : aliased Graphene.Rect.Graphene_Rect_T;
+      Quad : aliased Graphene_Quad_T;
+      Inside : aliased Graphene_Point_T := (5.0, 4.0);
+      Outside : aliased Graphene_Point_T := (20.0, 20.0);
+      Ignored_Rect : access Graphene.Rect.Graphene_Rect_T;
+      Ignored_Quad : access Graphene_Quad_T;
+   begin
+      --  Caller-owned records are aliased for the C pointer parameters;
+      --  the initializers return those same records, so no Free is needed.
+      Ignored_Rect := Graphene.Rect.Init (Rect'Access, 0.0, 0.0, 10.0, 8.0);
+      Ignored_Quad := Init_From_Rect (Quad'Access, Rect'Access);
+      Assert_True
+        (Contains (Quad'Access, Inside'Access),
+         "Contains must return True for a point inside the quad");
+      Assert_False
+        (Contains (Quad'Access, Outside'Access),
+         "Contains must return False for a point outside the quad");
+   end Test_Contains;
+
 begin
    Glib.Test.Init;
    Add_Func
@@ -154,5 +177,8 @@ begin
    Add_Func
      ("/graphene/quad/copy-free",
       Test_Copy_And_Free'Unrestricted_Access);
+   Add_Func
+     ("/graphene/quad/contains",
+      Test_Contains'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;

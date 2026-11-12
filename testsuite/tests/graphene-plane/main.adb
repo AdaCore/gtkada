@@ -43,6 +43,31 @@ procedure Main is
       Assert_False (Equal (First'Access, Different'Access));
    end Test_Equality;
 
+   --  Regression for graphene-plane.bool-return-abi: Equal must reject
+   --  planes with different unit normals, even when their constants match.
+   --  The C result is _Bool; reading it as a full Glib.Gboolean can turn
+   --  false into true when the upper return-register bits are nonzero.
+   procedure Test_Equality_Different_Normals with Convention => C;
+   procedure Test_Equality_Different_Normals is
+      Y_Normal, Z_Normal : aliased Graphene_Vec3_T;
+      Y_Plane, Z_Plane : aliased Graphene_Plane_T;
+      Ignored_Normal : access Graphene_Vec3_T;
+      Ignored_Plane : access Graphene_Plane_T;
+   begin
+      --  Init returns its input pointer; retain it only to satisfy Ada's
+      --  function-call syntax. Aliased records allow passing 'Access to C.
+      Ignored_Normal := Init (Y_Normal'Access, 0.0, 1.0, 0.0);
+      Ignored_Normal := Init (Z_Normal'Access, 0.0, 0.0, 1.0);
+      Ignored_Plane := Init (Y_Plane'Access, Y_Normal'Access, 2.5);
+      Ignored_Plane := Init (Z_Plane'Access, Z_Normal'Access, 2.5);
+      Assert_False
+        (Equal (Y_Plane'Access, Z_Plane'Access),
+         "Plane.Equal must return False for different unit normals");
+      Assert_False
+        (Equal (Z_Plane'Access, Y_Plane'Access),
+         "Plane.Equal must return False for reversed different normals");
+   end Test_Equality_Different_Normals;
+
    --  From_Object_Free must return a value copy and release its GLib buffer.
    procedure Test_Copy_And_Free with Convention => C;
    procedure Test_Copy_And_Free is
@@ -74,5 +99,8 @@ begin
    Add_Func ("/graphene/plane/equality", Test_Equality'Unrestricted_Access);
    Add_Func
      ("/graphene/plane/copy-free", Test_Copy_And_Free'Unrestricted_Access);
+   Add_Func
+     ("/graphene/plane/equality-different-normals",
+      Test_Equality_Different_Normals'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;

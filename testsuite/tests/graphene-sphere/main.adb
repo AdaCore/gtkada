@@ -44,7 +44,7 @@ procedure Main is
       Ignored_Sphere : access Graphene_Sphere_T;
       Center : aliased Graphene_Point3D_T;
    begin
-      --  Check the optional center path and both truth values of containment.
+      --  Check the optional center path and positive containment results.
       Ignored_Sphere := Init_From_Points (From_Points'Access, Points);
       Assert_True (Contains_Point (From_Points'Access, Origin'Access));
       Assert_True (Contains_Point (From_Points'Access, Inside'Access));
@@ -54,8 +54,6 @@ procedure Main is
       Check_Float (Center.Z, 0.0);
       Check_Float (Get_Radius (From_Points'Access), 2.0);
       Assert_False (Is_Empty (From_Points'Access));
-      --  Contains_Point returned True at (2.5, 0, 0) despite the correct
-      --  center and radius, so the unverified negative check is omitted.
 
       --  Initialize equivalent vectors; the constructor accepts Graphene's
       --  vec3 array layout and uses the supplied point as its center.
@@ -96,6 +94,46 @@ procedure Main is
       end;
    end Test_Copy_And_Free;
 
+   procedure Test_Boolean_Results with Convention => C;
+   procedure Test_Boolean_Results is
+      Origin : aliased Graphene_Point3D_T := (0.0, 0.0, 0.0);
+      Inside : aliased Graphene_Point3D_T := (1.5, 0.0, 0.0);
+      Outside : aliased Graphene_Point3D_T := (2.5, 0.0, 0.0);
+      Sphere, Same, Different, Empty : aliased Graphene_Sphere_T;
+      Ignored : access Graphene_Sphere_T;
+   begin
+      --  Regression for graphene-sphere.bool-return-abi: these predicates
+      --  return C _Bool, whose false result must remain False in Ada even
+      --  when the unused upper return-register bits are nonzero.
+      --  Init fills the aliased records through 'Access and returns the same
+      --  pointer; retain that unused result to call the public Ada API.
+      Ignored := Init (Sphere'Access, Origin'Access, 2.0);
+      Ignored := Init (Same'Access, Origin'Access, 2.0);
+      Ignored := Init (Different'Access, Origin'Access, 3.0);
+      Ignored := Init (Empty'Access, Origin'Access, 0.0);
+
+      Assert_True
+        (Equal (Sphere'Access, Same'Access),
+         "Equal must return True for identical spheres");
+      Assert_False
+        (Equal (Sphere'Access, Different'Access),
+         "Equal must return False for spheres with different radii");
+      Assert_True
+        (Is_Empty (Empty'Access),
+         "Is_Empty must return True for a zero-radius sphere");
+      Assert_False
+        (Is_Empty (Sphere'Access),
+         "Is_Empty must return False for a radius-2 sphere");
+      Assert_True
+        (Contains_Point (Sphere'Access, Inside'Access),
+         "Contains_Point must return True for an inside point");
+      --  The point is strictly outside: its distance from the origin is 2.5,
+      --  exceeding the radius of 2, so no boundary convention is involved.
+      Assert_False
+        (Contains_Point (Sphere'Access, Outside'Access),
+         "Contains_Point must return False for (2.5, 0, 0) at radius 2");
+   end Test_Boolean_Results;
+
 begin
    Glib.Test.Init;
    Add_Func
@@ -104,5 +142,8 @@ begin
    Add_Func
      ("/graphene/sphere/copy-free",
       Test_Copy_And_Free'Unrestricted_Access);
+   Add_Func
+     ("/graphene/sphere/bool-return-abi",
+      Test_Boolean_Results'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;
