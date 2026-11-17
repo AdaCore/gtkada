@@ -21,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Test class
 
 pragma Warnings (Off, "*is already use-visible*");
 with Ada.Command_Line; use Ada.Command_Line;

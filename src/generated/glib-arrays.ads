@@ -21,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Arrays class
 
 pragma Warnings (Off, "*is already use-visible*");
 with Gtkada.Types; use Gtkada.Types;

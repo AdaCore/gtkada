@@ -21,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Utils class
 
 pragma Warnings (Off, "*is already use-visible*");
 
