@@ -472,6 +472,29 @@ package body Gtk.Arguments is
       return Convert (Get_Address (Val));
    end Unchecked_To_chars_ptr_array_access;
 
+   ----------------------------
+   -- Unchecked_To_Giostream --
+   ----------------------------
+
+   function Unchecked_To_Giostream
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Glib.IO_Stream.Giostream is
+   begin
+      return Glib.IO_Stream.Giostream (Unchecked_To_Object (Args, Num));
+   end Unchecked_To_Giostream;
+
+   -------------------------
+   -- Unchecked_To_GError --
+   -------------------------
+
+   function Unchecked_To_GError
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Glib.Error.GError is
+   begin
+      return Glib.Error.GError
+        (Glib.C_Proxy'(Glib.To_Proxy (Unchecked_To_Address (Args, Num))));
+   end Unchecked_To_GError;
+
 --
 --   ---------------------------
 --   -- Unchecked_To_Gdk_RGBA --

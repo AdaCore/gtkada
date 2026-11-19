@@ -81,6 +81,7 @@ package body Glib.Cancellable is
       Func : constant Gcallback := To_Gcallback (Data);
    begin
       Func.all;
+   exception when E : others => Process_Exception (E);
    end Internal_Gcallback;
 
    package Type_Conversion_Gcancellable is new Glib.Type_Conversion_Hooks.Hook_Registrator
@@ -196,6 +197,7 @@ package body Glib.Cancellable is
          D : constant Users.Internal_Data_Access := Users.Convert (Data);
       begin
          To_Gcallback (D.Func) (D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
    end Connect_User_Data;

@@ -175,6 +175,7 @@ package body Gtk.Tree_Model_Filter is
       Func : constant Gtk_Tree_Model_Filter_Modify_Func := To_Gtk_Tree_Model_Filter_Modify_Func (Data);
    begin
       Func (Model, Iter.all, Value, Column);
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Tree_Model_Filter_Modify_Func;
 
    -------------------------------------------------
@@ -503,6 +504,7 @@ package body Gtk.Tree_Model_Filter is
          D : constant Users.Internal_Data_Access := Users.Convert (Data);
       begin
          To_Gtk_Tree_Model_Filter_Modify_Func (D.Func) (Model, Iter.all, Value, Column, D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
       ---------------------

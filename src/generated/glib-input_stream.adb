@@ -26,6 +26,7 @@ pragma Warnings (Off, "*is already use-visible*");
 with Ada.Unchecked_Conversion;
 with Glib.Error;
 with Glib.Type_Conversion_Hooks; use Glib.Type_Conversion_Hooks;
+with Gtkada.Bindings;            use Gtkada.Bindings;
 
 use type Glib.Error.GError;
 
@@ -148,6 +149,7 @@ package body Glib.Input_Stream is
       Stub_GObject : Glib.Object.GObject_Record;
    begin
       Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+   exception when E : others => Process_Exception (E);
    end Internal_Gasync_Ready_Callback;
 
    package Type_Conversion_Ginput_Stream is new Glib.Type_Conversion_Hooks.Hook_Registrator

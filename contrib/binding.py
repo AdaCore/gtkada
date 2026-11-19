@@ -1119,13 +1119,14 @@ class SubprogramProfile(object):
                 var_return = "Return_Obj"
                 assign_stmt = f"{var_return} := {retvar};"
 
-                subp_call.tmpvars.insert(0,
-                    Local_Var(
+                var = Local_Var(
                         name=var_return,
                         type=self.returns.ada,
                         default=self.gtkmethod.default_return() if self.gtkmethod else "",
-                    )
-                )
+                      )
+                var.force_default()
+
+                subp_call.tmpvars.insert(0, var)
                 ret_stmt += self._wrap_stmt (assign_stmt)
                 ret_stmt.append (f'return {var_return};')
             else:
@@ -1143,6 +1144,8 @@ class SubprogramProfile(object):
         code: list[str] = [],
         convention: Optional[str] = None,
         lang: str = "ada",
+        indent : int = 3,
+        catch_exception: bool = False,
     ) -> Subprogram:
         """Return an instance of Subprogram with the corresponding profile.
         lang is one of "ada", "c->ada" or "ada->c".
@@ -1161,6 +1164,8 @@ class SubprogramProfile(object):
             lang=lang,
             local_vars=local_vars,
             code=code,
+            indent=indent,
+            catch_exception=catch_exception,
         )
         subp.convention = convention or self.gtkmethod.convention()
 
@@ -2018,6 +2023,7 @@ end if;"""
                     in_spec=False,
                 )
 
+                manual = self.gtkpkg.get_method("Internal_%s" % funcname, True)
                 ada_func = copy.deepcopy(subp)
 
                 if ada_func.plist:
@@ -2026,22 +2032,40 @@ end if;"""
                     ada_func.name = "Func.all"
 
                 ada_func_call = ada_func.call(in_pkg=self.pkg, lang="c->ada")
-                body_cb = cb_profile.subprogram(
-                    name="Internal_%s" % funcname,
-                    local_vars=[
-                        Local_Var(
-                            "Func",
-                            "constant %s" % funcname,
-                            "To_%s (%s)" % (funcname, cb_user_data),
-                        )
-                    ]
-                    + ada_func_call.tmpvars,
-                    lang="c->ada",
-                    code=[ada_func.call_to_string(ada_func_call, lang="c->ada")],
-                )
+
+                if manual is None:
+                    catch_exception = False
+                    code = ada_func.call_to_string(ada_func_call, lang="c->ada")
+                    if cb_profile.returns is None:
+                        # free_on_completion already has exception handler
+                        # and, for now, do not cover callbacks that return something
+                        catch_exception = True
+                        self.pkg.add_with("Gtkada.Bindings", specs=False)
+
+                    body_cb = cb_profile.subprogram(
+                        name="Internal_%s" % funcname,
+                        local_vars=[
+                            Local_Var(
+                                "Func",
+                                "constant %s" % funcname,
+                                "To_%s (%s)" % (funcname, cb_user_data),
+                            )
+                        ]
+                        + ada_func_call.tmpvars,
+                        lang="c->ada",
+                        code=code,
+                        catch_exception=catch_exception,
+                    )
+                else:
+                    body_cb = cb_profile.subprogram(
+                        name="Internal_%s" % funcname,
+                        lang="c->ada",
+                    )
+                    body_cb.set_body(manual.get_body())
                 body_cb.convention = "C"
                 body_cb.doc = []
                 section.add(body_cb, in_spec=False)
+
 
         # The gtk C function, with all parameters.
         # This will be used to generate the "Internal" nested subprogram.
@@ -2168,28 +2192,61 @@ end if;"""
 
             values = {user_data2.lower(): "D.Data.all"}
             user_cb = cb_profile2.subprogram(name="To_%s (D.Func)" % funcname)
-            user_cb_call = user_cb.call(
-                in_pkg=self.pkg,
-                lang="c->ada",
-                extra_postcall="".join(call)
-                + (f"Users.Free_Data ({user_data2});" if free_on_completion else ""),
-                values=values,
-            )
+            if free_on_completion:
+                fr = f"Users.Free_Data ({user_data2});"
+                user_cb_call = user_cb.call(
+                    in_pkg=self.pkg,
+                    lang="c->ada",
+                    extra_postcall="".join(call)
+                    + fr + " exception when E : others => "
+                    + fr + " Process_Exception (E); end",
+                    values=values,
+                    extra_precall="begin\n"
+                )
+                indent = 6
+            else:
+                user_cb_call = user_cb.call(
+                    in_pkg=self.pkg,
+                    lang="c->ada",
+                    extra_postcall="".join(call),
+                    values=values,
+                )
+                indent = 3
 
-            internal_cb = cb_profile.subprogram(
-                name="Internal_Cb",
-                local_vars=[
-                    Local_Var(
-                        "D",
-                        "constant Users.Internal_Data_Access",
-                        "Users.Convert (%s)" % user_data2,
-                    )
-                ]
-                + user_cb_call.tmpvars,
-                convention="C",
-                lang="c->ada",
-                code=[user_cb.call_to_string(user_cb_call, lang="c->ada")],
-            )
+            manual = self.gtkpkg.get_method("%s_User_Data.Internal_Cb" % adaname, True)
+            catch_exception = False
+            if manual is None:
+                code = user_cb.call_to_string(user_cb_call, lang="c->ada")
+                if not free_on_completion and cb_profile2.returns is None:
+                    # free_on_completion already has exception handler
+                    # and, for now, do not cover callbacks that return something
+                    catch_exception = True
+                    self.pkg.add_with("Gtkada.Bindings", specs=False)
+
+                internal_cb = cb_profile.subprogram(
+                    name="Internal_Cb",
+                    local_vars=[
+                        Local_Var(
+                            "D",
+                            "constant Users.Internal_Data_Access",
+                            "Users.Convert (%s)" % user_data2,
+                        )
+                    ]
+                    + user_cb_call.tmpvars,
+                    convention="C",
+                    lang="c->ada",
+                    code=code,
+                    indent=indent,
+                    catch_exception=catch_exception,
+                )
+            else:
+                internal_cb = cb_profile.subprogram(
+                    name="Internal_Cb",
+                    convention="C",
+                    lang="c->ada",
+                    indent=indent,
+                )
+                internal_cb.set_body(manual.get_body())
             sect2.add(internal_cb, in_spec=False)
 
             values = {

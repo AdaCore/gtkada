@@ -153,12 +153,12 @@ binding = (
     "--Gio.CharsetConverter",  # Not tested yet, from Gio
     "--Gio.ConverterInputStream",  # Not tested yet, from Gio
     "--Gio.ConverterOutputStream",  # Not tested yet, from Gio
-    "--Gio.Credentials",  # Not tested yet, from Giov
+    "Gio.Credentials",
     "--Gio.DBusActionGroup",  # Not tested yet, from Gio
     "--Gio.DBusAnnotationInfo",  # Not tested yet, from Gio
     "--Gio.DBusArgInfo",  # Not tested yet, from Gio
-    "--Gio.DBusAuthObserver",  # Not tested yet, from Gio
-    "--Gio.DBusConnection",  # Not tested yet, from Gio
+    "Gio.DBusAuthObserver",
+    "Gio.DBusConnection",
     "--Gio.DBusInterfaceInfo",  # Not tested yet, from Gio
     "--Gio.DBusInterfaceSkeleton",  # Not tested yet, from Gio
     "--Gio.DBusMenuModel",  # Not tested yet, from Gio
@@ -203,8 +203,8 @@ binding = (
     "--Gio.InetSocketAddress",  # Not tested yet, from Gio
     "Gio.InputStream",
     "Gio.ListStore",
-    "--Gio.MemoryInputStream",  # Not tested yet, from Gio
-    "--Gio.MemoryOutputStream",  # Not tested yet, from Gio
+    "Gio.MemoryInputStream",
+    "Gio.MemoryOutputStream",
     "Gio.MenuModel",  # Not tested yet, from Gio
     "Gio.Menu",  # Not tested yet, from Gio
     "Gio.MenuAttributeIter",  # Not tested yet, from Gio
@@ -216,6 +216,7 @@ binding = (
     "--Gio.NetworkService",  # Not tested yet, from Gio
     "Gio.Notification",
     "Gio.OutputStream",
+    "Gio.SimpleIOStream",
     "GLib.OptionContext",
     "--GPoll",  # Bound through manual_binding
     "--Spawn",  # Bound through manual_binding
@@ -286,10 +287,10 @@ binding = (
     "--Gio.UnixCredentialsMessage",  # Not tested yet, from Gio
     "Gio.UnixFDList",
     "--Gio.UnixFDMessage",  # Not tested yet, from Gio
-    "--Gio.UnixInputStream",  # Not tested yet, from Gio
+    "Gio.UnixInputStream",
     "--Gio.UnixMountMonitor",  # Not tested yet, from Gio
     "--Gio.UnixMountPoint",  # Not tested yet, from Gio
-    "--Gio.UnixOutputStream",  # Not tested yet, from Gio
+    "Gio.UnixOutputStream",
     "--Gio.UnixSocketAddress",  # Not tested yet, from Gio
     "GLib.Variant",
     "GLib.VariantIter",
@@ -670,6 +671,7 @@ binding = (
 # These may still use qualified GIR names for interfaces.
 manual_binding = (
     "Gio.Icon",
+    "GDBusUtils",
     "GPoll",
     "Spawn",
     "GTest",
@@ -814,6 +816,7 @@ naming.exceptions = {
     "In": "Gtk_In",
     "Interface": "Iface",
     "Body": "The_Body",
+    "New": "A_New",
     # Regular renamings
     "Gtk_Imcontext": "Gtk_IM_Context",
     "Gtk_Imcontext_Simple": "Gtk_IM_Context_Simple",
@@ -855,7 +858,7 @@ naming.type_exceptions = {
     "gfloat": Proxy("Gfloat", "Glib.Properties.Property_Float"),
     "float": Proxy("Interfaces.C.C_float", "Glib.Properties.Property_Float"),
     "glong": Proxy("Glong", "Glib.Properties.Property_Long"),
-    "gulong": Proxy("Gulong"),
+    "gulong": Proxy("Gulong", "Glib.Properties.Property_Ulong"),
     "gsize": Proxy("Gsize"),
     "gssize": Proxy("Gssize"),
     "gunichar": Proxy("Gunichar"),

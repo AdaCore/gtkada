@@ -68,3 +68,32 @@ prefix = "G_DBUS_MESSAGE_HEADER_"
 ctype = "GDBusMessageType"
 prefix = "G_DBUS_MESSAGE_TYPE_"
 
+[[enum]]
+ctype = "GCredentialsType"
+prefix = "G_CREDENTIALS_TYPE_"
+
+[[enum]]
+ctype = "GDBusConnectionFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusCallFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusSubtreeFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusSendMessageFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusSignalFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusServerFlags"
+asbitfield = true
+
+

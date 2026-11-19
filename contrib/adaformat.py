@@ -121,6 +121,11 @@ class CodeCall(
             result += "".join(self.freecall)
         return result
 
+default_values={
+    "System.Address":         "System.Null_Address",
+    "Gtkada.Types.Chars_Ptr": "Gtkada.Types.Null_Ptr",
+    "Guint":                  "0",
+}
 
 class CType(object):
     """Describes the types in the various cases where they can be used.
@@ -332,10 +337,7 @@ class CType(object):
                     aliased=True,
                     # C need not write the temporary at all, for instance when
                     # the function returns False. Never convert a stale value.
-                    default={
-                        "System.Address": "System.Null_Address",
-                        "Gtkada.Types.Chars_Ptr": "Gtkada.Types.Null_Ptr",
-                    }.get(returns.out_c_type, ""),
+                    default=default_values.get(returns.out_c_type, ""),
                 ),
                 Local_Var(
                     name=acc,
@@ -1121,6 +1123,9 @@ class AdaType(CType):
     def convert_to_c(self) -> str:
         return self.__convert
 
+    def get_default(self) -> str:
+        return default_values.get(self.cparam, "")
+
 
 class AdaTypeArray(CType):
     """An array of scalar types"""
@@ -1628,7 +1633,11 @@ def indent_code(code, indent=3, addnewlines=True) -> str:
     if addnewlines:
         # Add newlines where needed, but preserve existing blank lines
         body = re.sub(r";(?!\s*\n)", ";\n", body)
-        body = re.sub(r"(?<!and )then(?!\s*\n)", "then\n", body)
+        body = re.sub(
+            r'("[^"]*")|(?<!and )then(?!\s*\n)',
+            lambda m: m.group(1) if m.group(1) else "then\n",
+            body,
+        )
         body = re.sub(r"(?<!or )else(?!\s*\n)", "else\n", body)
         body = re.sub(r"declare", "\ndeclare", body)
         body = re.sub(r"exception when", "exception\nwhen", body)
@@ -1640,6 +1649,7 @@ def indent_code(code, indent=3, addnewlines=True) -> str:
     parent_count = 0
     result = ""
 
+    in_else = False
     for line in body.splitlines():
         if line.find("--") != -1:
             eol_comment = line[line.find("--") :].strip()
@@ -1653,11 +1663,16 @@ def indent_code(code, indent=3, addnewlines=True) -> str:
             line.startswith("end")
             or line.startswith("elsif")
             or line == "else"
-            or line.startswith("begin")
+            or line.startswith("begin") and not in_else
             or line.startswith("exception")
             or line.startswith("}")
         ):  # for C
             indent -= 3
+
+        if line == "else":
+            in_else = True
+        elif line.startswith("end if") or line.startswith("declare"):
+            in_else = False
 
         old_parent = parent_count
         parent_count = parent_count + line.count("(") - line.count(")")
@@ -1740,6 +1755,13 @@ class Local_Var(object):
             self.type = AdaType(type)
         else:
             self.type = type
+
+    def force_default(self):
+        """Variable should have a default value, for return value for example.
+        Set default from the type if self.default is not set.
+        """
+        if self.default == "" and isinstance(self.type, AdaType):
+            self.default = self.type.get_default()
 
     def _type(self, lang: str, pkg: Package) -> str:
         """`pkg` is the package in which we insert the variable, and is used
@@ -2041,6 +2063,8 @@ class Subprogram(object):
         allow_none: bool = True,
         no_spec: bool = False,
         overriding: bool = False,
+        indent: int = 3,
+        catch_exception: bool = False,
     ):
         """Create a new subprogram.
         'plist' is a list of Parameter.
@@ -2074,6 +2098,8 @@ class Subprogram(object):
         self._manual_body = None  # Written by user explicitly
         self.no_spec = no_spec
         self.overriding = overriding
+        self.indent = indent
+        self.catch_exception = catch_exception
 
         self.lang = lang  # Language for the types of parameters
 
@@ -2336,16 +2362,18 @@ class Subprogram(object):
 
         auto += local
         auto += indent + "begin\n"
-        auto += indent_code(self.code, indent=len(indent) + 3)
+        auto += indent_code(self.code, indent=len(indent) + self.indent)
 
         if self._manual_body:
             result += indent + self._manual_body % {"auto": auto}
         else:
             result += auto
 
+        if self.catch_exception:
+            result += indent + "exception when E : others => Process_Exception (E);\n"
         return result + indent + "end %s;\n" % base_name(self.name)
 
-    def call(self, in_pkg=None, extra_postcall="", values=dict(), lang=None) -> CodeCall:
+    def call(self, in_pkg=None, extra_postcall="", values=dict(), lang=None, extra_precall="") -> CodeCall:
         """A call to 'self'.
         The parameters that are passed to self are assumed to have the
         same name as in self's declaration. When 'self' is implemented
@@ -2383,7 +2411,7 @@ class Subprogram(object):
         assert lang in ("ada", "c->ada", "ada->c")
 
         tmpvars  = []
-        precall  = []
+        precall  = [extra_precall] if extra_precall else []
         params   = []
         freecall = []
         postcall = [extra_postcall] if extra_postcall else []

@@ -298,7 +298,7 @@ class GtkAdaPackage(object):
 
         return doc
 
-    def get_method(self, cname: str) -> GtkAdaMethod:
+    def get_method(self, cname: str, allow_none : bool = False) -> GtkAdaMethod:
         if self.node is not None:
             for f in self.node.get("method", []):
                 if f.get("id") == cname:
@@ -313,7 +313,10 @@ class GtkAdaPackage(object):
                 if sig.get("id") == cname:
                     return GtkAdaMethod(sig, self)
 
-        return GtkAdaMethod(None, self)
+        if allow_none:
+            return None
+        else:
+            return GtkAdaMethod(None, self)
 
     def get_property(self, cname: str) -> GtkAdaProperty:
         if self.node is not None:

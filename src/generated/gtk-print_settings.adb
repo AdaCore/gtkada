@@ -71,6 +71,7 @@ package body Gtk.Print_Settings is
       Func : constant Gtk_Print_Settings_Func := To_Gtk_Print_Settings_Func (User_Data);
    begin
       Func (Gtkada.Bindings.Value_Allowing_Null (Key), Gtkada.Bindings.Value_Allowing_Null (Value));
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Print_Settings_Func;
 
    package Type_Conversion_Gtk_Print_Settings is new Glib.Type_Conversion_Hooks.Hook_Registrator
@@ -376,6 +377,7 @@ package body Gtk.Print_Settings is
          D : constant Users.Internal_Data_Access := Users.Convert (User_Data);
       begin
          To_Gtk_Print_Settings_Func (D.Func) (Gtkada.Bindings.Value_Allowing_Null (Key), Gtkada.Bindings.Value_Allowing_Null (Value), D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
    end Foreach_User_Data;

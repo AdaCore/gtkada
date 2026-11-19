@@ -150,6 +150,7 @@ package body Glib.App_Info is
       Stub_GObject : Glib.Object.GObject_Record;
    begin
       Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+   exception when E : others => Process_Exception (E);
    end Internal_Gasync_Ready_Callback;
 
    -----------------------
@@ -321,8 +322,13 @@ package body Glib.App_Info is
          D            : constant Users.Internal_Data_Access := Users.Convert (Data);
          Stub_GObject : Glib.Object.GObject_Record;
       begin
-         To_Gasync_Ready_Callback (D.Func) (Get_User_Data (Source_Object, Stub_GObject), Res, D.Data.all);
-         Users.Free_Data (Data);
+         begin
+            To_Gasync_Ready_Callback (D.Func) (Get_User_Data (Source_Object, Stub_GObject), Res, D.Data.all);
+            Users.Free_Data (Data);
+         exception
+            when E : others => Users.Free_Data (Data);
+            Process_Exception (E);
+         end;
       end Internal_Cb;
 
    end Get_Default_For_Type_Async_User_Data;
@@ -413,8 +419,13 @@ package body Glib.App_Info is
          D            : constant Users.Internal_Data_Access := Users.Convert (Data);
          Stub_GObject : Glib.Object.GObject_Record;
       begin
-         To_Gasync_Ready_Callback (D.Func) (Get_User_Data (Source_Object, Stub_GObject), Res, D.Data.all);
-         Users.Free_Data (Data);
+         begin
+            To_Gasync_Ready_Callback (D.Func) (Get_User_Data (Source_Object, Stub_GObject), Res, D.Data.all);
+            Users.Free_Data (Data);
+         exception
+            when E : others => Users.Free_Data (Data);
+            Process_Exception (E);
+         end;
       end Internal_Cb;
 
    end Get_Default_For_Uri_Scheme_Async_User_Data;
@@ -575,8 +586,13 @@ package body Glib.App_Info is
          D            : constant Users.Internal_Data_Access := Users.Convert (Data);
          Stub_GObject : Glib.Object.GObject_Record;
       begin
-         To_Gasync_Ready_Callback (D.Func) (Get_User_Data (Source_Object, Stub_GObject), Res, D.Data.all);
-         Users.Free_Data (Data);
+         begin
+            To_Gasync_Ready_Callback (D.Func) (Get_User_Data (Source_Object, Stub_GObject), Res, D.Data.all);
+            Users.Free_Data (Data);
+         exception
+            when E : others => Users.Free_Data (Data);
+            Process_Exception (E);
+         end;
       end Internal_Cb;
 
       ----------------------------------

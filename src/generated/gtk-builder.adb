@@ -394,7 +394,7 @@ package body Gtk.Builder is
           Acc_Error     : access Glib.Error.GError) return System.Address;
       pragma Import (C, Internal, "gtk_builder_create_closure");
       Acc_Error         : aliased Glib.Error.GError;
-      Return_Obj        : System.Address;
+      Return_Obj        : System.Address := System.Null_Address;
       Tmp_Function_Name : Gtkada.Types.Chars_Ptr := New_String (Function_Name);
       Tmp_Return        : System.Address;
    begin

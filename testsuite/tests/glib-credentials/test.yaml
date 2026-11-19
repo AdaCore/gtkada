@@ -1,0 +1,5 @@
+# Focused tests for Glib.Gcredentials.
+title: "Gcredentials"
+skip:
+  win32: true
+  darwin: true

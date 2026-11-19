@@ -84,6 +84,7 @@ package body Gtk.Print_Operation is
       Stub_Gtk_Page_Setup : Gtk.Page_Setup.Gtk_Page_Setup_Record;
    begin
       Func (Gtk.Page_Setup.Gtk_Page_Setup (Get_User_Data (Page_Setup, Stub_Gtk_Page_Setup)));
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Page_Setup_Done_Func;
 
    package Type_Conversion_Gtk_Print_Operation is new Glib.Type_Conversion_Hooks.Hook_Registrator
