@@ -68,9 +68,28 @@ procedure Main is
       Assert_True (Is_Backface_Visible (Reflection'Access));
       Assert_True (Is_Identity (Identity'Access));
       Assert_False (Is_Identity (Reflection'Access));
-      --  Is_Singular is omitted: through this Ada binding it reports true for
-      --  an identity matrix, while the linked C API reports false.
+      --  Is_Singular is checked separately in the Boolean ABI regression case.
    end Test_Predicates;
+
+   procedure Test_Singular_Boolean_Result with Convention => C;
+   procedure Test_Singular_Boolean_Result is
+      Identity, Singular : aliased Graphene_Matrix_T;
+      Ignored            : access Graphene_Matrix_T;
+   begin
+      --  Regression for graphene-matrix.bool-return-abi: the C API returns
+      --  _Bool, but importing it as a wider gboolean can turn false into true.
+      --  Identity has determinant one; a matrix with zero scale is singular.
+      --  Aliased records and 'Access pass matrix storage to Graphene; Init_*
+      --  returns that same storage, so its result needs no separate freeing.
+      Ignored := Init_Identity (Identity'Access);
+      Ignored := Init_Scale (Singular'Access, 0.0, 1.0, 1.0);
+      Assert_False
+        (Is_Singular (Identity'Access),
+         "Is_Singular must return False for the identity matrix");
+      Assert_True
+        (Is_Singular (Singular'Access),
+         "Is_Singular must return True for a zero-scale matrix");
+   end Test_Singular_Boolean_Result;
 
    procedure Test_Decompose_And_Inverse with Convention => C;
    procedure Test_Decompose_And_Inverse is
@@ -174,5 +193,8 @@ begin
    Add_Func
      ("/graphene/matrix/from-object-free",
       Test_From_Object_Free'Unrestricted_Access);
+   Add_Func
+     ("/graphene/matrix/singular-boolean-result",
+      Test_Singular_Boolean_Result'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;

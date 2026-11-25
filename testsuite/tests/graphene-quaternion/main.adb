@@ -33,6 +33,25 @@ procedure Main is
       Assert_False (Equal (A'Access, Different'Access));
    end Test_Equality;
 
+   --  Regression for graphene-quaternion.bool-return-abi: Graphene also
+   --  compares against the conjugate.  Match its X/Y/Z components but change
+   --  W so that this comparison must return false at its final component.
+   --  That C _Bool return may leave the other return-register bits nonzero;
+   --  importing it as a full Glib.Gboolean can turn false into true.
+   procedure Test_Conjugate_Unequal with Convention => C;
+   procedure Test_Conjugate_Unequal is
+      A, Different : aliased Graphene_Quaternion_T;
+      Ignored : access Graphene_Quaternion_T;
+   begin
+      --  Init returns its input pointer; retain it in Ignored because Ada
+      --  does not permit calling a function as a standalone statement.
+      Ignored := Init (A'Access, 1.0, -2.0, 3.5, 0.25);
+      Ignored := Init (Different'Access, -1.0, 2.0, -3.5, 0.5);
+      Assert_False
+        (Equal (A'Access, Different'Access),
+         "quaternion Equal must return false for a conjugate with different W");
+   end Test_Conjugate_Unequal;
+
    --  Ensure the helper returns a value copy before freeing the GLib buffer.
    procedure Test_Copy_And_Free with Convention => C;
    procedure Test_Copy_And_Free is
@@ -58,6 +77,9 @@ procedure Main is
 begin
    Glib.Test.Init;
    Add_Func ("/graphene/quaternion/equality", Test_Equality'Unrestricted_Access);
+   Add_Func
+     ("/graphene/quaternion/conjugate-unequal",
+      Test_Conjugate_Unequal'Unrestricted_Access);
    Add_Func
      ("/graphene/quaternion/copy-free",
       Test_Copy_And_Free'Unrestricted_Access);

@@ -94,6 +94,21 @@ procedure Main is
       end loop;
    end Test_Predicates_And_Vertices;
 
+   procedure Test_Boolean_Return_ABI with Convention => C;
+   procedure Test_Boolean_Return_ABI is
+      Whole : aliased Graphene_Rect_T := Make_Rect (0.0, 0.0, 10.0, 8.0);
+      Below : aliased Graphene.Point.Graphene_Point_T := (5.0, 9.0);
+   begin
+      --  Regression for graphene-rect.bool-return-abi: this point passes the
+      --  left, top, and right bounds, but fails the final bottom-bound check.
+      --  Graphene returns a C _Bool; reading it as a full gboolean can mistake
+      --  unspecified upper return-register bits for a true result. Aliased
+      --  locals and 'Access supply the pointers expected by the public API.
+      Assert_False
+        (Contains_Point (Whole'Access, Below'Access),
+         "Contains_Point must return False for a point below the rectangle");
+   end Test_Boolean_Return_ABI;
+
    procedure Test_Intersection with Convention => C;
    procedure Test_Intersection is
       Whole : aliased Graphene_Rect_T := Make_Rect (0.0, 0.0, 10.0, 8.0);
@@ -149,5 +164,8 @@ begin
    Add_Func
      ("/graphene/rect/copy-free",
       Test_Copy_And_Free'Unrestricted_Access);
+   Add_Func
+     ("/graphene/rect/bool-return-abi",
+      Test_Boolean_Return_ABI'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;

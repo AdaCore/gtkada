@@ -51,6 +51,33 @@ procedure Main is
       Assert_False (Near (A'Access, Different'Access, 0.1));
    end Test_Comparisons;
 
+   --  Regression for graphene-point.bool-return-abi: both predicates must
+   --  reject points that differ only in Y. The matching X coordinate reaches
+   --  Graphene's final comparison, where a C _Bool return need only define
+   --  the low byte; reading it as a full gboolean can turn false into true.
+   --  Aliased records and 'Access supply the point pointers these APIs need.
+   procedure Test_Equal_Y_Difference with Convention => C;
+   procedure Test_Equal_Y_Difference is
+      A : aliased Graphene_Point_T := (1.0, 2.0);
+      Different_Y : aliased Graphene_Point_T := (1.0, 2.5);
+   begin
+      Assert_False
+        (Equal (A'Access, Different_Y'Access),
+         "Equal must return false for points differing only in Y");
+   end Test_Equal_Y_Difference;
+
+   --  Exercise Near independently for graphene-point.bool-return-abi, with
+   --  a Y separation larger than epsilon and an X separation of zero.
+   procedure Test_Near_Y_Difference with Convention => C;
+   procedure Test_Near_Y_Difference is
+      A : aliased Graphene_Point_T := (1.0, 2.0);
+      Different_Y : aliased Graphene_Point_T := (1.0, 2.5);
+   begin
+      Assert_False
+        (Near (A'Access, Different_Y'Access, 0.1),
+         "Near must return false when Y separation exceeds epsilon");
+   end Test_Near_Y_Difference;
+
    procedure Test_Copy_And_Free with Convention => C;
    procedure Test_Copy_And_Free is
       Bytes : constant size_t :=
@@ -88,6 +115,34 @@ procedure Main is
       Assert_False (Graphene.Point3d.Near (A'Access, Different'Access, 0.1));
    end Test_Point3D_Comparisons;
 
+   procedure Test_Point3D_Equal_Z with Convention => C;
+   procedure Test_Point3D_Equal_Z is
+      A : aliased Graphene.Point3d.Graphene_Point3D_T := (1.0, 2.0, 3.0);
+      Different_Z : aliased Graphene.Point3d.Graphene_Point3D_T :=
+        (1.0, 2.0, 4.0);
+   begin
+      --  graphene-point3d.bool-return-abi: differing only in Z reaches the
+      --  final coordinate comparison, whose C _Bool result must be read at
+      --  its proper width. Aliased records allow the public access parameters.
+      Assert_False
+        (Graphene.Point3d.Equal (A'Access, Different_Z'Access),
+         "Point3d.Equal must return False when only Z differs");
+   end Test_Point3D_Equal_Z;
+
+   procedure Test_Point3D_Near_Z with Convention => C;
+   procedure Test_Point3D_Near_Z is
+      A : aliased Graphene.Point3d.Graphene_Point3D_T := (1.0, 2.0, 3.0);
+      Different_Z : aliased Graphene.Point3d.Graphene_Point3D_T :=
+        (1.0, 2.0, 4.0);
+   begin
+      --  graphene-point3d.bool-return-abi: X and Y are within epsilon, but
+      --  Z is outside it. Near must preserve the final C _Bool false result
+      --  rather than treating unspecified upper return bits as part of it.
+      Assert_False
+        (Graphene.Point3d.Near (A'Access, Different_Z'Access, 0.1),
+         "Point3d.Near must return False when Z exceeds epsilon");
+   end Test_Point3D_Near_Z;
+
    procedure Test_Point3D_Copy_And_Free with Convention => C;
    procedure Test_Point3D_Copy_And_Free is
       Bytes : constant size_t := size_t
@@ -122,5 +177,17 @@ begin
    Add_Func
      ("/graphene/point/3d-copy-free",
       Test_Point3D_Copy_And_Free'Unrestricted_Access);
+   Add_Func
+     ("/graphene/point/equal-y-difference",
+      Test_Equal_Y_Difference'Unrestricted_Access);
+   Add_Func
+     ("/graphene/point/near-y-difference",
+      Test_Near_Y_Difference'Unrestricted_Access);
+   Add_Func
+     ("/graphene/point/3d-equal-z",
+      Test_Point3D_Equal_Z'Unrestricted_Access);
+   Add_Func
+     ("/graphene/point/3d-near-z",
+      Test_Point3D_Near_Z'Unrestricted_Access);
    Ada.Command_Line.Set_Exit_Status (Glib.Test.Run);
 end Main;
