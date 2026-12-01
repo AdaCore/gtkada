@@ -21,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Error_Enums class
 
 pragma Warnings (Off, "*is already use-visible*");
 with Glib.Error;              use Glib.Error;

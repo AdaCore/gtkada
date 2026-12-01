@@ -2784,10 +2784,17 @@ class Package(object):
     copyright_header = ""
     # Can be overridden by applications to change the copyright header
 
-    def __init__(self, name: str, doc: list[str] = [], isnested: bool = False):
+    def __init__(
+        self,
+        name: str,
+        doc: list[str] = [],
+        isnested: bool = False,
+        original_name: str = "",
+    ):
         """'doc' is a list of strings, where each string is a paragraph"""
         self.name = name
         self.doc = doc
+        self.original_name = original_name
 
         self.sections = []  # [Section]
         self.spec_withs = dict()  # "pkg" -> use, might_be_unused, limited:Boolean
@@ -2990,6 +2997,11 @@ class Package(object):
 
             if self.doc:
                 result.append(format_doc(self.doc, indent=""))
+            else:
+                result.append(
+                    "--  Binding to the %s class"
+                    % (self.original_name or self.name.split(".")[-1])
+                )
 
             result.append("")
             result.append('pragma Warnings (Off, "*is already use-visible*");')

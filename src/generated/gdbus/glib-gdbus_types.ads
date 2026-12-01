@@ -22,6 +22,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the GDBus_Types class
 
 pragma Warnings (Off, "*is already use-visible*");
 with Glib.Generic_Properties; use Glib.Generic_Properties;

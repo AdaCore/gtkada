@@ -21,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Poll class
 
 pragma Warnings (Off, "*is already use-visible*");
 

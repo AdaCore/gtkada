@@ -21,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Accel_Group class
 
 pragma Warnings (Off, "*is already use-visible*");
 with Gdk.Enums; use Gdk.Enums;

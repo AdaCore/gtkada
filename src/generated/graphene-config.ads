@@ -22,6 +22,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Config class
 
 pragma Warnings (Off, "*is already use-visible*");
 with Interfaces.C; use Interfaces.C;

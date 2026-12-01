@@ -21,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Enums class
 
 pragma Warnings (Off, "*is already use-visible*");
 with Glib.Generic_Properties; use Glib.Generic_Properties;

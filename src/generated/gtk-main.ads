@@ -21,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Main class
 
 pragma Warnings (Off, "*is already use-visible*");
 with Pango.Language; use Pango.Language;
