@@ -93,6 +93,7 @@ package body Gtk.Drawing_Area is
       Stub_Gtk_Drawing_Area : Gtk_Drawing_Area_Record;
    begin
       Func (Gtk.Drawing_Area.Gtk_Drawing_Area (Get_User_Data (Drawing_Area, Stub_Gtk_Drawing_Area)), Cr, Width, Height);
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Drawing_Area_Draw_Func;
 
    package Type_Conversion_Gtk_Drawing_Area is new Glib.Type_Conversion_Hooks.Hook_Registrator
@@ -249,6 +250,7 @@ package body Gtk.Drawing_Area is
          Stub_Gtk_Drawing_Area : Gtk.Drawing_Area.Gtk_Drawing_Area_Record;
       begin
          To_Gtk_Drawing_Area_Draw_Func (D.Func) (Gtk.Drawing_Area.Gtk_Drawing_Area (Get_User_Data (Drawing_Area, Stub_Gtk_Drawing_Area)), Cr, Width, Height, D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
       -------------------

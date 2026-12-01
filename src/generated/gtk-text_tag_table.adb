@@ -70,6 +70,7 @@ package body Gtk.Text_Tag_Table is
       Stub_Gtk_Text_Tag : Gtk.Text_Tag.Gtk_Text_Tag_Record;
    begin
       Func (Gtk.Text_Tag.Gtk_Text_Tag (Get_User_Data (Tag, Stub_Gtk_Text_Tag)));
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Text_Tag_Table_Foreach;
 
    package Type_Conversion_Gtk_Text_Tag_Table is new Glib.Type_Conversion_Hooks.Hook_Registrator
@@ -192,6 +193,7 @@ package body Gtk.Text_Tag_Table is
          Stub_Gtk_Text_Tag : Gtk.Text_Tag.Gtk_Text_Tag_Record;
       begin
          To_Gtk_Text_Tag_Table_Foreach (D.Func) (Gtk.Text_Tag.Gtk_Text_Tag (Get_User_Data (Tag, Stub_Gtk_Text_Tag)), D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
    end Foreach_User_Data;

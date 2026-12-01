@@ -26,7 +26,7 @@ pragma Warnings (Off, "*is already use-visible*");
 with Ada.Unchecked_Conversion;
 with Glib.Error;
 with Glib.Type_Conversion_Hooks; use Glib.Type_Conversion_Hooks;
-with Gtkada.Bindings;
+with Gtkada.Bindings;            use Gtkada.Bindings;
 pragma Warnings(Off);  --  might be unused
 with Gtkada.Types;               use Gtkada.Types;
 pragma Warnings(On);
@@ -81,6 +81,7 @@ package body Gdk.GLTexture is
       Stub_GObject : Glib.Object.GObject_Record;
    begin
       Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+   exception when E : others => Process_Exception (E);
    end Internal_Gasync_Ready_Callback;
 
    package Type_Conversion_Gdk_Gltexture is new Glib.Type_Conversion_Hooks.Hook_Registrator

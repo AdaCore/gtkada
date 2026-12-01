@@ -770,6 +770,7 @@ package body Glib.GFile is
       Stub_GObject : Glib.Object.GObject_Record;
    begin
       Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+   exception when E : others => Process_Exception (E);
    end Internal_Gasync_Ready_Callback;
 
    ---------------

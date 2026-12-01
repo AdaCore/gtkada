@@ -26,6 +26,7 @@ pragma Warnings (Off, "*is already use-visible*");
 with Ada.Tags.Generic_Dispatching_Constructor;
 with Ada.Unchecked_Conversion;
 with Glib.Error;
+with Gtkada.Bindings;                          use Gtkada.Bindings;
 with Interfaces.C.Pointers;
 pragma Warnings(Off);  --  might be unused
 with Gsk.Blend_Node;
@@ -112,6 +113,7 @@ package body Gsk.Render_Node is
       Func : constant Gsk_Parse_Error_Func := To_Gsk_Parse_Error_Func (User_Data);
    begin
       Func (Start.all, The_End.all, Error);
+   exception when E : others => Process_Exception (E);
    end Internal_Gsk_Parse_Error_Func;
 
    ------------

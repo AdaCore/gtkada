@@ -22,7 +22,7 @@
 ------------------------------------------------------------------------------
 
 --  A type for representing D-Bus messages that can be sent or received on a
---  Gdbus.Connection.Gdbus_Connection.
+--  Glib.GDBus_Connection.Gdbus_Connection.
 
 pragma Warnings (Off, "*is already use-visible*");
 with Glib.Error;       use Glib.Error;

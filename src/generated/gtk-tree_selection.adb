@@ -136,6 +136,7 @@ package body Gtk.Tree_Selection is
       Func : constant Gtk_Tree_Selection_Foreach_Func := To_Gtk_Tree_Selection_Foreach_Func (Data);
    begin
       Func (Model, From_Object (Path), Iter.all);
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Tree_Selection_Foreach_Func;
 
    --------------------------------------
@@ -396,6 +397,7 @@ package body Gtk.Tree_Selection is
          D : constant Users.Internal_Data_Access := Users.Convert (Data);
       begin
          To_Gtk_Tree_Selection_Foreach_Func (D.Func) (Model, From_Object (Path), Iter.all, D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
       ----------------------

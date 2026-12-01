@@ -1,0 +1,258 @@
+# ============================================================
+#   GIODBusConnection
+# ============================================================
+ada = "Glib.GDBus_Connection"
+
+[[record]]
+ctype="GDBusInterfaceVTable"
+
+[[record]]
+ctype="GDBusSubtreeVTable"
+
+[[method]]
+id="g_dbus_connection_register_object"
+default_return="0"
+
+[[method.parameter]]
+name="vtable"
+direction="access"
+
+[[method]]
+id="g_dbus_connection_register_subtree"
+default_return="0"
+
+[[method.parameter]]
+name="vtable"
+direction="access"
+
+[[method]]
+id="g_dbus_connection_send_message"
+body='''
+      function Internal
+         (Self           : System.Address;
+          Message        : System.Address;
+          Flags          : Glib.GEnums.GDBus_Send_Message_Flags;
+          Acc_Out_Serial : access Guint32;
+          Acc_Error      : access Glib.Error.GError) return Glib.Gboolean;
+      pragma Import (C, Internal, "g_dbus_connection_send_message");
+      Acc_Out_Serial : aliased Guint32 := 0;
+      Acc_Error      : aliased Glib.Error.GError;
+      Tmp_Return     : Glib.Gboolean;
+   begin
+      Tmp_Return := Internal
+        (Get_Object (Self),
+         Get_Object (Message),
+         Flags,
+         Acc_Out_Serial'Access,
+         Acc_Error'Access);
+      Out_Serial := Acc_Out_Serial;
+      Error := Acc_Error;
+      return Tmp_Return /= 0;
+'''
+
+[[method.parameter]]
+name="out_serial"
+type="Guint32"
+direction="out"
+
+[[method]]
+id="g_dbus_connection_send_message_with_reply"
+body='''
+      procedure Internal
+         (Self         : System.Address;
+          Message      : System.Address;
+          Flags        : Glib.GEnums.GDBus_Send_Message_Flags;
+          Timeout_Msec : Glib.Gint;
+          Out_Serial   : access Guint32;
+          Cancellable  : System.Address;
+          Callback     : System.Address;
+          User_Data    : System.Address);
+      pragma Import (C, Internal, "g_dbus_connection_send_message_with_reply");
+      Acc_Out_Serial : aliased Guint32 := 0;
+   begin
+      if Callback = null then
+         Internal (Get_Object (Self),
+                   Get_Object (Message),
+                   Flags,
+                   Timeout_Msec,
+                   Acc_Out_Serial'Access,
+                   Get_Object_Or_Null (GObject (Cancellable)),
+                   System.Null_Address,
+                   System.Null_Address);
+      else
+         Internal (Get_Object (Self),
+                   Get_Object (Message),
+                   Flags,
+                   Timeout_Msec,
+                   Acc_Out_Serial'Access,
+                   Get_Object_Or_Null (GObject (Cancellable)),
+                   Internal_Gasync_Ready_Callback'Address,
+                   To_Address (Callback));
+      end if;
+      Out_Serial := Acc_Out_Serial;
+'''
+
+[[method.parameter]]
+name="out_serial"
+type="Guint32"
+direction="out"
+
+[[method.parameter]]
+name="user_data"
+ada=""
+
+[[method]]
+id="g_dbus_connection_send_message_with_reply_sync"
+body='''
+      function Internal
+         (Self           : System.Address;
+          Message        : System.Address;
+          Flags          : Glib.GEnums.GDBus_Send_Message_Flags;
+          Timeout_Msec   : Glib.Gint;
+          Acc_Out_Serial : access Guint32;
+          Cancellable    : System.Address;
+          Acc_Error      : access Glib.Error.GError) return System.Address;
+      pragma Import (C, Internal, "g_dbus_connection_send_message_with_reply_sync");
+      Acc_Out_Serial     : aliased Guint32 := 0;
+      Acc_Error          : aliased Glib.Error.GError;
+      Return_Obj         : Glib.GDBus_Message.Gdbus_Message;
+      Stub_Gdbus_Message : Glib.GDBus_Message.Gdbus_Message_Record;
+      Tmp_Return         : System.Address;
+   begin
+      Tmp_Return := Internal
+        (Get_Object (Self),
+         Get_Object (Message),
+         Flags,
+         Timeout_Msec,
+         Acc_Out_Serial'Access,
+         Get_Object_Or_Null (GObject (Cancellable)),
+         Acc_Error'Access);
+      Out_Serial := Acc_Out_Serial;
+      Error := Acc_Error;
+      if Error = null then
+         Return_Obj := Glib.GDBus_Message.Gdbus_Message
+           (Get_User_Data (Tmp_Return, Stub_Gdbus_Message));
+      end if;
+      return Return_Obj;
+'''
+
+[[method.parameter]]
+name="out_serial"
+type="Guint32"
+direction="out"
+
+[[method]]
+id="::closed"
+
+[[method.parameter]]
+name="error"
+type="GError"
+
+[[method]]
+id="Internal_Gdbus_Message_Filter_Function"
+body='''   Func                  : constant Gdbus_Message_Filter_Function :=
+        To_Gdbus_Message_Filter_Function (User_Data);
+      Stub_Gdbus_Connection : Gdbus_Connection_Record;
+      Stub_Gdbus_Message    : Glib.GDBus_Message.Gdbus_Message_Record;
+   begin
+      return Get_Object_Or_Null
+        (Func (Glib.GDBus_Connection.Gdbus_Connection
+           (Get_User_Data (Connection, Stub_Gdbus_Connection)),
+         Glib.GDBus_Message.Gdbus_Message
+           (Get_User_Data (Message, Stub_Gdbus_Message)),
+         Incoming /= 0));
+   exception
+     when E : others =>
+       Process_Exception (E);
+       return Message;
+'''
+
+[[method]]
+id="Add_Filter_User_Data.Internal_Cb"
+body='''   D                     : constant Users.Internal_Data_Access :=
+           Users.Convert (User_Data);
+         Stub_Gdbus_Connection : Glib.GDBus_Connection.Gdbus_Connection_Record;
+         Stub_Gdbus_Message    : Glib.GDBus_Message.Gdbus_Message_Record;
+      begin
+         return Get_Object_Or_Null
+           (To_Gdbus_Message_Filter_Function (D.Func)
+              (Glib.GDBus_Connection.Gdbus_Connection
+                 (Get_User_Data (Connection, Stub_Gdbus_Connection)),
+               Glib.GDBus_Message.Gdbus_Message
+                 (Get_User_Data (Message, Stub_Gdbus_Message)),
+               Incoming /= 0,
+               D.Data.all));
+   exception
+     when E : others => 
+       Process_Exception (E);
+       return Message;
+'''
+
+[[method]]
+id="g_dbus_connection_add_filter"
+
+[[method.parameter]]
+name="filter_function"
+allow_none="0"
+
+[[method]]
+id="g_dbus_connection_signal_subscribe"
+
+[[method.parameter]]
+name="callback"
+allow_none="0"
+
+[[property]]
+id = "authentication-observer"
+bind = false
+[[extra.spec]]
+text = '''
+   Authentication_Observer_Property : constant Glib.Properties.Property_Object :=
+     Glib.Properties.Build ("authentication-observer");
+   --  Type: DBus_Auth_Observer
+   --  Flags: write
+   --  A Glib.GDBus_AuthObserver.Gdbus_Auth_Observer object to assist in the
+   --  authentication process or null.
+'''
+
+[[property]]
+id = "stream"
+bind = false
+[[extra.spec]]
+text = '''
+   Stream_Property : constant Glib.Properties.Property_Object :=
+     Glib.Properties.Build ("stream");
+   --  Type: IOStream
+   --  The underlying Glib.IO_Stream.Giostream used for I/O.
+   --
+   --  If this is passed on construction and is a
+   --  Gsocket.Connection.Gsocket_Connection, then the corresponding
+   --  Gsocket.Gsocket will be put into non-blocking mode.
+   --
+   --  While the Glib.GDBus_Connection.Gdbus_Connection is active, it will
+   --  interact with this stream from a worker thread, so it is not safe to
+   --  interact with the stream directly.
+'''
+
+[[property]]
+id = "capabilities"
+bind = false
+[[extra.spec]]
+text = '''
+   Capabilities_Property : constant Glib.GEnums.Property_GDBus_Capability_Flags :=
+     Glib.GEnums.Build ("capabilities");
+   --  Type: DBus_Capability_Flags
+   --  Flags from the Glib.GEnums.GDBus_Capability_Flags enumeration
+   --  representing connection features negotiated with the other peer.
+'''
+
+[[property]]
+id = "flags"
+bind = false
+[[extra.spec]]
+text = '''
+   Flags_Property : constant Glib.GEnums.Property_GDBus_Connection_Flags :=
+     Glib.GEnums.Build ("flags");
+   --  Type: DBus_Connection_Flags
+   --  Flags from the Glib.GEnums.GDBus_Connection_Flags enumeration.
+'''

@@ -177,6 +177,7 @@ package body Gdk.Pixbuf is
       Stub_GObject : Glib.Object.GObject_Record;
    begin
       Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+   exception when E : others => Process_Exception (E);
    end Internal_Gasync_Ready_Callback;
 
    package Type_Conversion_Gdk_Pixbuf is new Glib.Type_Conversion_Hooks.Hook_Registrator

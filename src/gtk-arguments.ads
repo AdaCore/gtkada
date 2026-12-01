@@ -45,6 +45,8 @@ with Glib.Object;
 with Glib.Types;
 with GLib.GEnums;
 with Glib.Arrays;
+with Glib.IO_Stream;
+with Glib.Error;
 --  with Gdk.Drag_Contexts;
 with Gdk.Drag;
 with Gdk.Enums;
@@ -256,6 +258,12 @@ package Gtk.Arguments is
       return Gtkada.Bindings.chars_ptr_array_access;
    function Unchecked_To_GFile_Monitor_Event is new
      Glib.Values.Unsafe_Enum_Nth (Glib.GEnums.GFile_Monitor_Event);
+   function Unchecked_To_Giostream
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Glib.IO_Stream.Giostream;
+   function Unchecked_To_GError
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Glib.Error.GError;
 
    --   function Unchecked_To_Gtk_Allocation
    --     (Args : Glib.Values.C_GValues; Num : Guint)

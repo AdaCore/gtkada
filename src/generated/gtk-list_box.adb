@@ -250,6 +250,7 @@ package body Gtk.List_Box is
       Stub_Gtk_List_Box_Row : Gtk.List_Box_Row.Gtk_List_Box_Row_Record;
    begin
       Func (Gtk.List_Box.Gtk_List_Box (Get_User_Data (Box, Stub_Gtk_List_Box)), Gtk.List_Box_Row.Gtk_List_Box_Row (Get_User_Data (Row, Stub_Gtk_List_Box_Row)));
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_List_Box_Foreach_Func;
 
    -------------------------------------
@@ -280,6 +281,7 @@ package body Gtk.List_Box is
       Stub_Gtk_List_Box_Row : Gtk.List_Box_Row.Gtk_List_Box_Row_Record;
    begin
       Func (Gtk.List_Box_Row.Gtk_List_Box_Row (Get_User_Data (Row, Stub_Gtk_List_Box_Row)), Gtk.List_Box_Row.Gtk_List_Box_Row (Get_User_Data (Before, Stub_Gtk_List_Box_Row)));
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_List_Box_Update_Header_Func;
 
    package Type_Conversion_Gtk_List_Box is new Glib.Type_Conversion_Hooks.Hook_Registrator
@@ -741,6 +743,7 @@ package body Gtk.List_Box is
          Stub_Gtk_List_Box_Row : Gtk.List_Box_Row.Gtk_List_Box_Row_Record;
       begin
          To_Gtk_List_Box_Foreach_Func (D.Func) (Gtk.List_Box.Gtk_List_Box (Get_User_Data (Box, Stub_Gtk_List_Box)), Gtk.List_Box_Row.Gtk_List_Box_Row (Get_User_Data (Row, Stub_Gtk_List_Box_Row)), D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
       ----------------------
@@ -921,6 +924,7 @@ package body Gtk.List_Box is
          Stub_Gtk_List_Box_Row : Gtk.List_Box_Row.Gtk_List_Box_Row_Record;
       begin
          To_Gtk_List_Box_Update_Header_Func (D.Func) (Gtk.List_Box_Row.Gtk_List_Box_Row (Get_User_Data (Row, Stub_Gtk_List_Box_Row)), Gtk.List_Box_Row.Gtk_List_Box_Row (Get_User_Data (Before, Stub_Gtk_List_Box_Row)), D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
       ---------------------

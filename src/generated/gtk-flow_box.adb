@@ -202,6 +202,7 @@ package body Gtk.Flow_Box is
       Stub_Gtk_Flow_Box_Child : Gtk.Flow_Box_Child.Gtk_Flow_Box_Child_Record;
    begin
       Func (Gtk.Flow_Box.Gtk_Flow_Box (Get_User_Data (Box, Stub_Gtk_Flow_Box)), Gtk.Flow_Box_Child.Gtk_Flow_Box_Child (Get_User_Data (Child, Stub_Gtk_Flow_Box_Child)));
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Flow_Box_Foreach_Func;
 
    -------------------------------------
@@ -646,6 +647,7 @@ package body Gtk.Flow_Box is
          Stub_Gtk_Flow_Box_Child : Gtk.Flow_Box_Child.Gtk_Flow_Box_Child_Record;
       begin
          To_Gtk_Flow_Box_Foreach_Func (D.Func) (Gtk.Flow_Box.Gtk_Flow_Box (Get_User_Data (Box, Stub_Gtk_Flow_Box)), Gtk.Flow_Box_Child.Gtk_Flow_Box_Child (Get_User_Data (Child, Stub_Gtk_Flow_Box_Child)), D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
       ----------------------

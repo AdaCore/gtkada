@@ -257,7 +257,8 @@ ada  = "Button"
 These four arrays use **the same schema**; they only differ in which
 GIR node is matched.
 
-* `[[method]]` — match a `<method>`.
+* `[[method]]` — match a `<method>`. Also, it can be used to override the
+body of generated `Internal_...` methods that call callbacks.
 * `[[function]]` — match a namespace-level `<function>` or a type's
   `<constructor>` by C identifier and add it to the current Ada package.
   This also exposes constructors of types declared through `[[record]]`,
@@ -296,6 +297,12 @@ ada    = "Gtk_New"
 [[method]]
 id   = "gtk_button_new"
 bind = false
+
+[[method]]
+id = "Internal_Gdbus_Message_Filter_Function"
+body='''
+   Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+'''
 ```
 
 A `return` override is also the cure for a GIR that declares a

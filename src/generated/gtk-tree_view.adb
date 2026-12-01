@@ -244,6 +244,7 @@ package body Gtk.Tree_View is
       Stub_Gtk_Cell_Renderer    : Gtk.Cell_Renderer.Gtk_Cell_Renderer_Record;
    begin
       Func (Gtk.Tree_View_Column.Gtk_Tree_View_Column (Get_User_Data (Tree_Column, Stub_Gtk_Tree_View_Column)), Gtk.Cell_Renderer.Gtk_Cell_Renderer (Get_User_Data (Cell, Stub_Gtk_Cell_Renderer)), Tree_Model, Iter.all);
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Tree_Cell_Data_Func;
 
    ---------------------------------------------
@@ -277,6 +278,7 @@ package body Gtk.Tree_View is
       Stub_Gtk_Tree_View : Gtk_Tree_View_Record;
    begin
       Func (Gtk.Tree_View.Gtk_Tree_View (Get_User_Data (Tree_View, Stub_Gtk_Tree_View)), From_Object (Path));
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Tree_View_Mapping_Func;
 
    -----------------------------------------------
@@ -1364,6 +1366,7 @@ package body Gtk.Tree_View is
          Stub_Gtk_Cell_Renderer    : Gtk.Cell_Renderer.Gtk_Cell_Renderer_Record;
       begin
          To_Gtk_Tree_Cell_Data_Func (D.Func) (Gtk.Tree_View_Column.Gtk_Tree_View_Column (Get_User_Data (Tree_Column, Stub_Gtk_Tree_View_Column)), Gtk.Cell_Renderer.Gtk_Cell_Renderer (Get_User_Data (Cell, Stub_Gtk_Cell_Renderer)), Tree_Model, Iter.all, D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
    end Insert_Column_With_Data_Func_User_Data;
@@ -1472,6 +1475,7 @@ package body Gtk.Tree_View is
          Stub_Gtk_Tree_View : Gtk.Tree_View.Gtk_Tree_View_Record;
       begin
          To_Gtk_Tree_View_Mapping_Func (D.Func) (Gtk.Tree_View.Gtk_Tree_View (Get_User_Data (Tree_View, Stub_Gtk_Tree_View)), From_Object (Path), D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
       -----------------------

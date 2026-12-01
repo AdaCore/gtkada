@@ -26,6 +26,7 @@ pragma Warnings (Off, "*is already use-visible*");
 with Ada.Tags.Generic_Dispatching_Constructor;
 with Ada.Unchecked_Conversion;
 with Glib.Object;
+with Gtkada.Bindings;                          use Gtkada.Bindings;
 pragma Warnings(Off);  --  might be unused
 with Gtk.Cclosure_Expression;
 with Gtk.Closure_Expression;
@@ -94,6 +95,7 @@ package body Gtk.Expression is
       Func : constant Gtk_Expression_Notify := To_Gtk_Expression_Notify (User_Data);
    begin
       Func.all;
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Expression_Notify;
 
    ------------
@@ -235,6 +237,7 @@ package body Gtk.Expression is
          D : constant Users.Internal_Data_Access := Users.Convert (User_Data);
       begin
          To_Gtk_Expression_Notify (D.Func) (D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
       -----------

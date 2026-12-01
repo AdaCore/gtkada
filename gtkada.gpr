@@ -43,10 +43,11 @@ library project GtkAda is
       when "no"  => for Externally_Built use "false";
    end case;
 
+   Additional_Sources := ();
    case GtkAda_Shared.So_Ext is
       when ".dll" | ".dylib" =>
          --  Do not use DBus on Windows and Darwin
-         Additional_Sources := ();
+         null;
       when others =>
          Additional_Sources := ("src/generated/gdbus");
    end case;
@@ -103,7 +104,14 @@ library project GtkAda is
             ("gtk-page_setup_unix_dialog.ads",
              "gtk-page_setup_unix_dialog.adb",
              "glib-gunixfdlist.ads",
-             "glib-gunixfdlist.adb");
+             "glib-gunixfdlist.adb",
+             "glib-gcredentials.ads",
+             "glib-gcredentials.adb",
+             "glib-unix_input_stream.ads",
+             "glib-unix_input_stream.adb",
+             "glib-unix_output_stream.ads",
+             "glib-unix_output_stream.adb");
+
       when others =>
          for Excluded_Source_Files use ();
    end case;

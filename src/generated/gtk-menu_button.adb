@@ -80,6 +80,7 @@ package body Gtk.Menu_Button is
       Stub_Gtk_Menu_Button : Gtk_Menu_Button_Record;
    begin
       Func (Gtk.Menu_Button.Gtk_Menu_Button (Get_User_Data (Menu_Button, Stub_Gtk_Menu_Button)));
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Menu_Button_Create_Popup_Func;
 
    package Type_Conversion_Gtk_Menu_Button is new Glib.Type_Conversion_Hooks.Hook_Registrator
@@ -420,6 +421,7 @@ package body Gtk.Menu_Button is
          Stub_Gtk_Menu_Button : Gtk.Menu_Button.Gtk_Menu_Button_Record;
       begin
          To_Gtk_Menu_Button_Create_Popup_Func (D.Func) (Gtk.Menu_Button.Gtk_Menu_Button (Get_User_Data (Menu_Button, Stub_Gtk_Menu_Button)), D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
       ---------------------------

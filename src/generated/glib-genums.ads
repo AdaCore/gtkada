@@ -185,6 +185,73 @@ package Glib.GEnums is
    pragma Convention (C, GDBus_Message_Type);
    --  Message types used in Glib.GDBus_Message.Gdbus_Message.
 
+   type GCredentials_Type is (
+      Invalid,
+      Linux_Ucred,
+      Freebsd_Cmsgcred,
+      Openbsd_Sockpeercred,
+      Solaris_Ucred,
+      Netbsd_Unpcbid,
+      Apple_Xucred,
+      Win32_Pid);
+   pragma Convention (C, GCredentials_Type);
+   --  Enumeration describing different kinds of native credential types.
+
+   type GDBus_Connection_Flags is mod 2 ** Integer'Size;
+   pragma Convention (C, GDBus_Connection_Flags);
+   --  Flags used when creating a new Glib.GDBus_Connection.Gdbus_Connection.
+
+   G_Dbus_Connection_Flags_None : constant GDBus_Connection_Flags := 0;
+   G_Dbus_Connection_Flags_Authentication_Client : constant GDBus_Connection_Flags := 1;
+   G_Dbus_Connection_Flags_Authentication_Server : constant GDBus_Connection_Flags := 2;
+   G_Dbus_Connection_Flags_Authentication_Allow_Anonymous : constant GDBus_Connection_Flags := 4;
+   G_Dbus_Connection_Flags_Message_Bus_Connection : constant GDBus_Connection_Flags := 8;
+   G_Dbus_Connection_Flags_Delay_Message_Processing : constant GDBus_Connection_Flags := 16;
+   G_Dbus_Connection_Flags_Authentication_Require_Same_User : constant GDBus_Connection_Flags := 32;
+   G_Dbus_Connection_Flags_Cross_Namespace : constant GDBus_Connection_Flags := 64;
+
+   type GDBus_Call_Flags is mod 2 ** Integer'Size;
+   pragma Convention (C, GDBus_Call_Flags);
+   --  Flags used in Glib.GDBus_Connection.Call and similar APIs.
+
+   G_Dbus_Call_Flags_None : constant GDBus_Call_Flags := 0;
+   G_Dbus_Call_Flags_No_Auto_Start : constant GDBus_Call_Flags := 1;
+   G_Dbus_Call_Flags_Allow_Interactive_Authorization : constant GDBus_Call_Flags := 2;
+
+   type GDBus_Subtree_Flags is mod 2 ** Integer'Size;
+   pragma Convention (C, GDBus_Subtree_Flags);
+   --  Flags passed to Glib.GDBus_Connection.Register_Subtree.
+
+   G_Dbus_Subtree_Flags_None : constant GDBus_Subtree_Flags := 0;
+   G_Dbus_Subtree_Flags_Dispatch_To_Unenumerated_Nodes : constant GDBus_Subtree_Flags := 1;
+
+   type GDBus_Send_Message_Flags is mod 2 ** Integer'Size;
+   pragma Convention (C, GDBus_Send_Message_Flags);
+   --  Flags used when sending GDBus_Messages on a
+   --  Glib.GDBus_Connection.Gdbus_Connection.
+
+   G_Dbus_Send_Message_Flags_None : constant GDBus_Send_Message_Flags := 0;
+   G_Dbus_Send_Message_Flags_Preserve_Serial : constant GDBus_Send_Message_Flags := 1;
+
+   type GDBus_Signal_Flags is mod 2 ** Integer'Size;
+   pragma Convention (C, GDBus_Signal_Flags);
+   --  Flags used when subscribing to signals via
+   --  Glib.GDBus_Connection.Signal_Subscribe.
+
+   G_Dbus_Signal_Flags_None : constant GDBus_Signal_Flags := 0;
+   G_Dbus_Signal_Flags_No_Match_Rule : constant GDBus_Signal_Flags := 1;
+   G_Dbus_Signal_Flags_Match_Arg0_Namespace : constant GDBus_Signal_Flags := 2;
+   G_Dbus_Signal_Flags_Match_Arg0_Path : constant GDBus_Signal_Flags := 4;
+
+   type GDBus_Server_Flags is mod 2 ** Integer'Size;
+   pragma Convention (C, GDBus_Server_Flags);
+   --  Flags used when creating a Gdbus.Server.Gdbus_Server.
+
+   G_Dbus_Server_Flags_None : constant GDBus_Server_Flags := 0;
+   G_Dbus_Server_Flags_Run_In_Thread : constant GDBus_Server_Flags := 1;
+   G_Dbus_Server_Flags_Authentication_Allow_Anonymous : constant GDBus_Server_Flags := 2;
+   G_Dbus_Server_Flags_Authentication_Require_Same_User : constant GDBus_Server_Flags := 4;
+
    ----------------------------
    -- Enumeration Properties --
    ----------------------------
@@ -252,5 +319,33 @@ package Glib.GEnums is
    package GDBus_Message_Type_Properties is
       new Generic_Internal_Discrete_Property (GDBus_Message_Type);
    type Property_GDBus_Message_Type is new GDBus_Message_Type_Properties.Property;
+
+   package GCredentials_Type_Properties is
+      new Generic_Internal_Discrete_Property (GCredentials_Type);
+   type Property_GCredentials_Type is new GCredentials_Type_Properties.Property;
+
+   package GDBus_Connection_Flags_Properties is
+      new Generic_Internal_Flags_Property (GDBus_Connection_Flags);
+   type Property_GDBus_Connection_Flags is new GDBus_Connection_Flags_Properties.Property;
+
+   package GDBus_Call_Flags_Properties is
+      new Generic_Internal_Flags_Property (GDBus_Call_Flags);
+   type Property_GDBus_Call_Flags is new GDBus_Call_Flags_Properties.Property;
+
+   package GDBus_Subtree_Flags_Properties is
+      new Generic_Internal_Flags_Property (GDBus_Subtree_Flags);
+   type Property_GDBus_Subtree_Flags is new GDBus_Subtree_Flags_Properties.Property;
+
+   package GDBus_Send_Message_Flags_Properties is
+      new Generic_Internal_Flags_Property (GDBus_Send_Message_Flags);
+   type Property_GDBus_Send_Message_Flags is new GDBus_Send_Message_Flags_Properties.Property;
+
+   package GDBus_Signal_Flags_Properties is
+      new Generic_Internal_Flags_Property (GDBus_Signal_Flags);
+   type Property_GDBus_Signal_Flags is new GDBus_Signal_Flags_Properties.Property;
+
+   package GDBus_Server_Flags_Properties is
+      new Generic_Internal_Flags_Property (GDBus_Server_Flags);
+   type Property_GDBus_Server_Flags is new GDBus_Server_Flags_Properties.Property;
 
 end Glib.GEnums;
