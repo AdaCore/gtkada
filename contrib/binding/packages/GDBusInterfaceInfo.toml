@@ -1,0 +1,47 @@
+# ============================================================
+#   GIODBusInterfaceInfo
+# ============================================================
+ada = "Glib.GDBus_Interface_Infos"
+
+[[extra.with_spec]]
+pkg = "Interfaces.C.Pointers"
+use = false
+
+[[record]]
+ctype = "GDBusInterfaceInfo"
+
+[[record.field]]
+name = "methods"
+type = "Glib.GDBus_Method_Infos.Gdbus_Method_Info_Array_Pointer"
+
+[[record.field]]
+name = "signals"
+type = "Glib.GDBus_Signal_Infos.Gdbus_Signal_Info_Array_Pointer"
+
+[[record.field]]
+name = "properties"
+type = "Glib.GDBus_Property_Infos.Gdbus_Property_Info_Array_Pointer"
+
+[[record.field]]
+name = "annotations"
+type = "Glib.GDBus_Annotation_Infos.Gdbus_Annotation_Info_Array_Pointer"
+
+[[extra.type]]
+ctype = "GDBusInterfaceInfo*"
+ada = "Gdbus_Interface_Info_Access"
+link = "GDBusInterfaceInfo"
+text = '''   type Gdbus_Interface_Info_Access is access all Gdbus_Interface_Info
+     with Convention => C;
+'''
+
+[[extra.spec]]
+format = false
+text = '''   type Aliased_Gdbus_Interface_Info_Access_Array is
+      array (Positive range <>) of aliased Gdbus_Interface_Info_Access
+     with Convention => C;
+   package Gdbus_Interface_Info_Array_Pointers is new Interfaces.C.Pointers
+     (Positive, Gdbus_Interface_Info_Access,
+      Aliased_Gdbus_Interface_Info_Access_Array, null);
+   subtype Gdbus_Interface_Info_Array_Pointer is
+     Gdbus_Interface_Info_Array_Pointers.Pointer;
+'''

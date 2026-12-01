@@ -1,0 +1,40 @@
+# ============================================================
+#   GIODBusSignalInfo
+# ============================================================
+ada = "Glib.GDBus_Signal_Infos"
+
+[[extra.with_spec]]
+pkg = "Interfaces.C.Pointers"
+use = false
+
+[[record]]
+ctype = "GDBusSignalInfo"
+
+[[record.field]]
+name = "args"
+type = "Glib.GDBus_Arg_Infos.Gdbus_Arg_Info_Array_Pointer"
+
+[[record.field]]
+name = "annotations"
+type = "Glib.GDBus_Annotation_Infos.Gdbus_Annotation_Info_Array_Pointer"
+
+[[extra.type]]
+ctype = "GDBusSignalInfo*"
+ada = "Gdbus_Signal_Info_Access"
+link = "GDBusSignalInfo"
+text = '''   type Gdbus_Signal_Info_Access is access all Gdbus_Signal_Info
+     with Convention => C;
+'''
+
+[[extra.spec]]
+format = false
+text = '''   type Aliased_Gdbus_Signal_Info_Access_Array is
+      array (Positive range <>) of aliased Gdbus_Signal_Info_Access
+     with Convention => C;
+   package Gdbus_Signal_Info_Array_Pointers is new Interfaces.C.Pointers
+     (Positive, Gdbus_Signal_Info_Access,
+      Aliased_Gdbus_Signal_Info_Access_Array, null);
+   subtype Gdbus_Signal_Info_Array_Pointer is
+     Gdbus_Signal_Info_Array_Pointers.Pointer;
+'''
+

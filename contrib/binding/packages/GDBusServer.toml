@@ -1,0 +1,34 @@
+# ============================================================
+#   GIODBusServer
+# ============================================================
+ada = "Glib.GDBus_Server"
+
+[[method]]
+id="::new-connection"
+
+[[method.parameter]]
+name="connection"
+type="Glib.GDBus_Connection.Gdbus_Connection"
+
+[[property]]
+id = "authentication-observer"
+bind = false
+[[extra.spec]]
+text = '''
+   Authentication_Observer_Property : constant Glib.Properties.Property_Object :=
+     Glib.Properties.Build ("authentication-observer");
+   --  Type: DBus_Auth_Observer
+   --  A Glib.GDBus_AuthObserver.Gdbus_Auth_Observer object to assist in the
+   --  authentication process or null.
+'''
+
+[[property]]
+id = "flags"
+bind = false
+[[extra.spec]]
+text = '''
+   Flags_Property : constant Glib.GEnums.Property_GDBus_Server_Flags :=
+     Glib.GEnums.Build ("flags");
+   --  Type: DBus_Server_Flags
+   --  Flags from the Glib.GEnums.GDBus_Server_Flags enumeration.
+'''

@@ -26,7 +26,6 @@ pragma Warnings (Off, "*is already use-visible*");
 with Ada.Unchecked_Conversion;
 with Glib.Error;
 with Glib.Type_Conversion_Hooks; use Glib.Type_Conversion_Hooks;
-with Glib.Values;                use Glib.Values;
 with Gtk.Arguments;              use Gtk.Arguments;
 pragma Warnings(Off);  --  might be unused
 with Gtkada.Bindings;            use Gtkada.Bindings;
@@ -36,6 +35,17 @@ pragma Warnings(On);
 use type Glib.Error.GError;
 
 package body Glib.GDBus_Connection is
+
+   -----------------------------------
+   -- Unchecked_To_Gdbus_Connection --
+   -----------------------------------
+
+   function Unchecked_To_Gdbus_Connection
+     (Args : Glib.Values.C_GValues; Num : Guint)
+   return Gdbus_Connection is
+   begin
+      return Gdbus_Connection (Unchecked_To_Object (Args, Num));
+   end Unchecked_To_Gdbus_Connection;
 
    function C_G_Dbus_Connection_Add_Filter
       (Self                : System.Address;
@@ -1708,7 +1718,7 @@ package body Glib.GDBus_Connection is
    function Register_Object
       (Self                : not null access Gdbus_Connection_Record;
        Object_Path         : UTF8_String;
-       Interface_Info      : Glib.GDBus_Types.Gdbus_Interface_Info;
+       Interface_Info      : Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access;
        Vtable              : access GDBus_Interface_VTable;
        User_Data           : System.Address;
        User_Data_Free_Func : Glib.G_Destroy_Notify_Address;
@@ -1717,7 +1727,7 @@ package body Glib.GDBus_Connection is
       function Internal
          (Self                : System.Address;
           Object_Path         : Gtkada.Types.Chars_Ptr;
-          Interface_Info      : Glib.GDBus_Types.Gdbus_Interface_Info;
+          Interface_Info      : Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access;
           Vtable              : access GDBus_Interface_VTable;
           User_Data           : System.Address;
           User_Data_Free_Func : Glib.G_Destroy_Notify_Address;
@@ -1744,7 +1754,7 @@ package body Glib.GDBus_Connection is
    function Register_Object_With_Closures
       (Self                 : not null access Gdbus_Connection_Record;
        Object_Path          : UTF8_String;
-       Interface_Info       : Glib.GDBus_Types.Gdbus_Interface_Info;
+       Interface_Info       : Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access;
        Method_Call_Closure  : System.Address;
        Get_Property_Closure : System.Address;
        Set_Property_Closure : System.Address;
@@ -1753,7 +1763,7 @@ package body Glib.GDBus_Connection is
       function Internal
          (Self                 : System.Address;
           Object_Path          : Gtkada.Types.Chars_Ptr;
-          Interface_Info       : Glib.GDBus_Types.Gdbus_Interface_Info;
+          Interface_Info       : Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access;
           Method_Call_Closure  : System.Address;
           Get_Property_Closure : System.Address;
           Set_Property_Closure : System.Address;
@@ -1780,7 +1790,7 @@ package body Glib.GDBus_Connection is
    function Register_Object_With_Closures2
       (Self                 : not null access Gdbus_Connection_Record;
        Object_Path          : UTF8_String;
-       Interface_Info       : Glib.GDBus_Types.Gdbus_Interface_Info;
+       Interface_Info       : Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access;
        Method_Call_Closure  : System.Address;
        Get_Property_Closure : System.Address;
        Set_Property_Closure : System.Address;
@@ -1789,7 +1799,7 @@ package body Glib.GDBus_Connection is
       function Internal
          (Self                 : System.Address;
           Object_Path          : Gtkada.Types.Chars_Ptr;
-          Interface_Info       : Glib.GDBus_Types.Gdbus_Interface_Info;
+          Interface_Info       : Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access;
           Method_Call_Closure  : System.Address;
           Get_Property_Closure : System.Address;
           Set_Property_Closure : System.Address;

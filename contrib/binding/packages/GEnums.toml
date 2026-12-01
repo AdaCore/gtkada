@@ -95,5 +95,3 @@ asbitfield = true
 [[enum]]
 ctype = "GDBusServerFlags"
 asbitfield = true
-
-

@@ -1,0 +1,39 @@
+# ============================================================
+#   GIODBusPropertyInfo
+# ============================================================
+ada = "Glib.GDBus_Property_Infos"
+
+[[extra.with_spec]]
+pkg = "Interfaces.C.Pointers"
+use = false
+
+[[enum]]
+ctype = "GDBusPropertyInfoFlags"
+asbitfield = true
+
+[[record]]
+ctype = "GDBusPropertyInfo"
+
+[[record.field]]
+name = "annotations"
+type = "Glib.GDBus_Annotation_Infos.Gdbus_Annotation_Info_Array_Pointer"
+
+[[extra.type]]
+ctype = "GDBusPropertyInfo*"
+ada = "Gdbus_Property_Info_Access"
+link = "GDBusPropertyInfo"
+text = '''   type Gdbus_Property_Info_Access is access all Gdbus_Property_Info
+     with Convention => C;
+'''
+
+[[extra.spec]]
+format = false
+text = '''   type Aliased_Gdbus_Property_Info_Access_Array is
+      array (Positive range <>) of aliased Gdbus_Property_Info_Access
+     with Convention => C;
+   package Gdbus_Property_Info_Array_Pointers is new Interfaces.C.Pointers
+     (Positive, Gdbus_Property_Info_Access,
+      Aliased_Gdbus_Property_Info_Access_Array, null);
+   subtype Gdbus_Property_Info_Array_Pointer is
+     Gdbus_Property_Info_Array_Pointers.Pointer;
+'''

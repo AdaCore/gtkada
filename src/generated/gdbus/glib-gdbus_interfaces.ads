@@ -27,12 +27,12 @@
 --  Gdbus.Proxy.Gdbus_Proxy).
 
 pragma Warnings (Off, "*is already use-visible*");
-with Glib.GDBus_Objects; use Glib.GDBus_Objects;
-with Glib.GDBus_Types;   use Glib.GDBus_Types;
-with Glib.Glist;         use Glib.Glist;
-with Glib.Object;        use Glib.Object;
-with Glib.Types;         use Glib.Types;
-with Glib.Values;        use Glib.Values;
+with Glib.GDBus_Interface_Infos; use Glib.GDBus_Interface_Infos;
+with Glib.GDBus_Objects;         use Glib.GDBus_Objects;
+with Glib.Glist;                 use Glib.Glist;
+with Glib.Object;                use Glib.Object;
+with Glib.Types;                 use Glib.Types;
+with Glib.Values;                use Glib.Values;
 
 package Glib.GDBus_Interfaces is
 
@@ -66,12 +66,13 @@ package Glib.GDBus_Interfaces is
    --  reference should be freed with g_object_unref.
 
    function Get_Info
-      (Self : Gdbus_Interface) return Glib.GDBus_Types.Gdbus_Interface_Info;
+      (Self : Gdbus_Interface)
+       return Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access;
    pragma Import (C, Get_Info, "g_dbus_interface_get_info");
    --  Gets D-Bus introspection information for the D-Bus interface
    --  implemented by Interface_.
    --  Since: gtk+ 2.30
-   --  @return A Gdbus.Interface_Info.Gdbus_Interface_Info. Do not free.
+   --  @return A Glib.GDBus_Interface_Infos.Gdbus_Interface_Info. Do not free.
 
    function Get_Object
       (Self : Gdbus_Interface) return Glib.GDBus_Objects.Gdbus_Object;
@@ -137,12 +138,12 @@ package Glib.GDBus_Interfaces is
 
    type Virtual_Get_Info is access function
      (Self : Gdbus_Interface)
-   return access Glib.GDBus_Types.Gdbus_Interface_Info;
+   return Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access;
    pragma Convention (C, Virtual_Get_Info);
    --  Gets D-Bus introspection information for the D-Bus interface
    --  implemented by Interface_.
    --  Since: gtk+ 2.30
-   --  @return A Gdbus.Interface_Info.Gdbus_Interface_Info. Do not free.
+   --  @return A Glib.GDBus_Interface_Infos.Gdbus_Interface_Info. Do not free.
 
    type Virtual_Get_Object is access function
      (Self : Gdbus_Interface) return Glib.GDBus_Objects.Gdbus_Object;

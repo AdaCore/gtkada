@@ -74,20 +74,21 @@
 --  [gdbus-example-export.c](https://gitlab.gnome.org/GNOME/glib/-/blob/HEAD/gio/tests/gdbus-example-export.c)
 
 pragma Warnings (Off, "*is already use-visible*");
-with Glib.Action_Group;       use Glib.Action_Group;
-with Glib.Cancellable;        use Glib.Cancellable;
-with Glib.Error;              use Glib.Error;
-with Glib.GCredentials;       use Glib.GCredentials;
-with Glib.GDBus_AuthObserver; use Glib.GDBus_AuthObserver;
-with Glib.GDBus_Message;      use Glib.GDBus_Message;
-with Glib.GDBus_Types;        use Glib.GDBus_Types;
-with Glib.GEnums;             use Glib.GEnums;
-with Glib.GUnixFDList;        use Glib.GUnixFDList;
-with Glib.IO_Stream;          use Glib.IO_Stream;
-with Glib.Menu_Model;         use Glib.Menu_Model;
-with Glib.Object;             use Glib.Object;
-with Glib.Properties;         use Glib.Properties;
-with Glib.Variant;            use Glib.Variant;
+with Glib.Action_Group;          use Glib.Action_Group;
+with Glib.Cancellable;           use Glib.Cancellable;
+with Glib.Error;                 use Glib.Error;
+with Glib.GCredentials;          use Glib.GCredentials;
+with Glib.GDBus_AuthObserver;    use Glib.GDBus_AuthObserver;
+with Glib.GDBus_Interface_Infos; use Glib.GDBus_Interface_Infos;
+with Glib.GDBus_Message;         use Glib.GDBus_Message;
+with Glib.GEnums;                use Glib.GEnums;
+with Glib.GUnixFDList;           use Glib.GUnixFDList;
+with Glib.IO_Stream;             use Glib.IO_Stream;
+with Glib.Menu_Model;            use Glib.Menu_Model;
+with Glib.Object;                use Glib.Object;
+with Glib.Properties;            use Glib.Properties;
+with Glib.Values;                use Glib.Values;
+with Glib.Variant;               use Glib.Variant;
 
 package Glib.GDBus_Connection is
 
@@ -130,7 +131,7 @@ package Glib.GDBus_Connection is
    --  Gdbus.Method_Invocation.Gdbus_Method_Invocation passed to the
    --  Method_Call handler can be queried with
    --  g_dbus_method_invocation_get_property_info to get a pointer to the
-   --  Gdbus.Property_Info.Gdbus_Property_Info of the property.
+   --  Glib.GDBus_Property_Infos.Gdbus_Property_Info of the property.
    --
    --  If you have readable properties specified in your interface info, you
    --  must ensure that you either provide a non-null Get_Property function or
@@ -1189,7 +1190,7 @@ package Glib.GDBus_Connection is
    function Register_Object
       (Self                : not null access Gdbus_Connection_Record;
        Object_Path         : UTF8_String;
-       Interface_Info      : Glib.GDBus_Types.Gdbus_Interface_Info;
+       Interface_Info      : Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access;
        Vtable              : access GDBus_Interface_VTable;
        User_Data           : System.Address;
        User_Data_Free_Func : Glib.G_Destroy_Notify_Address;
@@ -1222,8 +1223,8 @@ package Glib.GDBus_Connection is
    --  asynchronously.
    --  Note that the reference count on Interface_Info will be incremented by
    --  1 (unless allocated statically, e.g. if the reference count is -1, see
-   --  g_dbus_interface_info_ref) for as long as the object is exported. Also
-   --  note that Vtable will be copied.
+   --  Glib.GDBus_Interface_Infos.Ref) for as long as the object is exported.
+   --  Also note that Vtable will be copied.
    --  See this [server][gdbus-server] for an example of how to use this
    --  method.
    --  Since: gtk+ 2.26
@@ -1241,7 +1242,7 @@ package Glib.GDBus_Connection is
    function Register_Object_With_Closures
       (Self                 : not null access Gdbus_Connection_Record;
        Object_Path          : UTF8_String;
-       Interface_Info       : Glib.GDBus_Types.Gdbus_Interface_Info;
+       Interface_Info       : Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access;
        Method_Call_Closure  : System.Address;
        Get_Property_Closure : System.Address;
        Set_Property_Closure : System.Address;
@@ -1262,7 +1263,7 @@ package Glib.GDBus_Connection is
    function Register_Object_With_Closures2
       (Self                 : not null access Gdbus_Connection_Record;
        Object_Path          : UTF8_String;
-       Interface_Info       : Glib.GDBus_Types.Gdbus_Interface_Info;
+       Interface_Info       : Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access;
        Method_Call_Closure  : System.Address;
        Get_Property_Closure : System.Address;
        Set_Property_Closure : System.Address;
@@ -1881,6 +1882,10 @@ package Glib.GDBus_Connection is
    Glib.GEnums.Build ("flags");
    --  Type: DBus_Connection_Flags
    --  Flags from the Glib.GEnums.GDBus_Connection_Flags enumeration.
+
+   function Unchecked_To_Gdbus_Connection
+     (Args : Glib.Values.C_GValues; Num : Guint)
+   return Gdbus_Connection;
 
    ----------------
    -- Properties --

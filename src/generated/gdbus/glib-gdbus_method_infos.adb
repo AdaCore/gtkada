@@ -24,33 +24,7 @@
 pragma Style_Checks (Off);
 pragma Warnings (Off, "*is already use-visible*");
 
-package body Glib.GDBus_Types is
-
-   ----------------------
-   -- From_Object_Free --
-   ----------------------
-
-   function From_Object_Free
-     (B : not null access Gdbus_Annotation_Info) return Gdbus_Annotation_Info
-   is
-      Result : constant Gdbus_Annotation_Info := B.all;
-   begin
-      Glib.g_free (B.all'Address);
-      return Result;
-   end From_Object_Free;
-
-   ----------------------
-   -- From_Object_Free --
-   ----------------------
-
-   function From_Object_Free
-     (B : not null access Gdbus_Arg_Info) return Gdbus_Arg_Info
-   is
-      Result : constant Gdbus_Arg_Info := B.all;
-   begin
-      Glib.g_free (B.all'Address);
-      return Result;
-   end From_Object_Free;
+package body Glib.GDBus_Method_Infos is
 
    ----------------------
    -- From_Object_Free --
@@ -65,43 +39,4 @@ package body Glib.GDBus_Types is
       return Result;
    end From_Object_Free;
 
-   ----------------------
-   -- From_Object_Free --
-   ----------------------
-
-   function From_Object_Free
-     (B : not null access Gdbus_Signal_Info) return Gdbus_Signal_Info
-   is
-      Result : constant Gdbus_Signal_Info := B.all;
-   begin
-      Glib.g_free (B.all'Address);
-      return Result;
-   end From_Object_Free;
-
-   ----------------------
-   -- From_Object_Free --
-   ----------------------
-
-   function From_Object_Free
-     (B : not null access Gdbus_Property_Info) return Gdbus_Property_Info
-   is
-      Result : constant Gdbus_Property_Info := B.all;
-   begin
-      Glib.g_free (B.all'Address);
-      return Result;
-   end From_Object_Free;
-
-   ----------------------
-   -- From_Object_Free --
-   ----------------------
-
-   function From_Object_Free
-     (B : not null access Gdbus_Interface_Info) return Gdbus_Interface_Info
-   is
-      Result : constant Gdbus_Interface_Info := B.all;
-   begin
-      Glib.g_free (B.all'Address);
-      return Result;
-   end From_Object_Free;
-
-end Glib.GDBus_Types;
+end Glib.GDBus_Method_Infos;
