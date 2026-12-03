@@ -3,6 +3,12 @@
 # ============================================================
 ada = "Glib.GDBus_Connection"
 
+[[extra.with_spec]]
+pkg = "Glib.Values"
+
+[[extra.with_body]]
+pkg = "Gtk.Arguments"
+
 [[record]]
 ctype="GDBusInterfaceVTable"
 
@@ -255,4 +261,25 @@ text = '''
      Glib.GEnums.Build ("flags");
    --  Type: DBus_Connection_Flags
    --  Flags from the Glib.GEnums.GDBus_Connection_Flags enumeration.
+'''
+
+[[extra.spec]]
+text = '''
+   function Unchecked_To_Gdbus_Connection
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Gdbus_Connection;
+'''
+
+[extra]
+body = '''
+   -----------------------------------
+   -- Unchecked_To_Gdbus_Connection --
+   -----------------------------------
+
+   function Unchecked_To_Gdbus_Connection
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Gdbus_Connection is
+   begin
+      return Gdbus_Connection (Unchecked_To_Object (Args, Num));
+   end Unchecked_To_Gdbus_Connection;
 '''

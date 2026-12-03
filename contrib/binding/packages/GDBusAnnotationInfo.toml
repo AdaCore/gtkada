@@ -1,0 +1,37 @@
+# ============================================================
+#   GIODBusAnnotationInfo
+# ============================================================
+ada = "Glib.GDBus_Annotation_Infos"
+
+[[extra.with_spec]]
+pkg = "Interfaces.C.Pointers"
+use = false
+
+[[extra.spec]]
+before = "GDBusAnnotationInfo"
+format = false
+text = '''   type Gdbus_Annotation_Info;
+   type Gdbus_Annotation_Info_Access is access all Gdbus_Annotation_Info
+     with Convention => C;
+   type Aliased_Gdbus_Annotation_Info_Access_Array is
+      array (Positive range <>) of aliased Gdbus_Annotation_Info_Access
+     with Convention => C;
+   package Gdbus_Annotation_Info_Array_Pointers is new Interfaces.C.Pointers
+     (Positive, Gdbus_Annotation_Info_Access,
+      Aliased_Gdbus_Annotation_Info_Access_Array, null);
+   subtype Gdbus_Annotation_Info_Array_Pointer is
+     Gdbus_Annotation_Info_Array_Pointers.Pointer;
+'''
+
+[[record]]
+ctype = "GDBusAnnotationInfo"
+[[record.field]]
+name = "annotations"
+type = "Gdbus_Annotation_Info_Array_Pointer"
+
+[[method]]
+id = "g_dbus_annotation_info_lookup"
+
+[[method.parameter]]
+name = "annotations"
+type = "Gdbus_Annotation_Info_Array_Pointer"

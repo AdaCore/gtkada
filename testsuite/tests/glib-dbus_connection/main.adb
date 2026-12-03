@@ -4,36 +4,37 @@ with Ada.Command_Line;
 with Ada.Unchecked_Conversion;
 
 with Glib.Menu;
-with Interfaces.C;              use Interfaces.C;
-with Interfaces.C.Strings;      use Interfaces.C.Strings;
-with Glib;                      use Glib;
+with Interfaces.C;               use Interfaces.C;
+with Interfaces.C.Strings;       use Interfaces.C.Strings;
+with Glib;                       use Glib;
 with Glib.Main;
 with Glib.Test;
 with Gtkada.Types;
 
 with Glib.Object;
-with Glib.GEnums;               use Glib.GEnums;
-with Glib.GDBus_Types;          use Glib.GDBus_Types;
-with Glib.GDBus_Connection;     use Glib.GDBus_Connection;
-with Glib.GDBus_AuthObserver;   use Glib.GDBus_AuthObserver;
+with Glib.GEnums;                use Glib.GEnums;
+with Glib.GDBus_Connection;      use Glib.GDBus_Connection;
+with Glib.GDBus_AuthObserver;    use Glib.GDBus_AuthObserver;
 with Glib.GDBus_Utils;
-with Glib.GDBus_Message;        use Glib.GDBus_Message;
-with Glib.GDBus_Interfaces;     use Glib.GDBus_Interfaces;
-with Glib.GUnixFDList;          use Glib.GUnixFDList;
-with Glib.Memory_Input_Stream;  use Glib.Memory_Input_Stream;
-with Glib.Memory_Output_Stream; use Glib.Memory_Output_Stream;
-with Glib.Unix_Input_Stream;    use Glib.Unix_Input_Stream;
-with Glib.Unix_Output_Stream;   use Glib.Unix_Output_Stream;
-with Glib.Simple_IO_Stream;     use Glib.Simple_IO_Stream;
-with Glib.IO_Stream;            use Glib.IO_Stream;
-with Glib.GCredentials;         use Glib.GCredentials;
-with Glib.Simple_Action_Group;  use Glib.Simple_Action_Group;
-with Glib.Simple_Action;        use Glib.Simple_Action;
+with Glib.GDBus_Message;         use Glib.GDBus_Message;
+with Glib.GDBus_Interfaces;      use Glib.GDBus_Interfaces;
+with Glib.GDBus_Node_Infos;      use Glib.GDBus_Node_Infos;
+with Glib.GDBus_Interface_Infos; use Glib.GDBus_Interface_Infos;
+with Glib.GUnixFDList;           use Glib.GUnixFDList;
+with Glib.Memory_Input_Stream;   use Glib.Memory_Input_Stream;
+with Glib.Memory_Output_Stream;  use Glib.Memory_Output_Stream;
+with Glib.Unix_Input_Stream;     use Glib.Unix_Input_Stream;
+with Glib.Unix_Output_Stream;    use Glib.Unix_Output_Stream;
+with Glib.Simple_IO_Stream;      use Glib.Simple_IO_Stream;
+with Glib.IO_Stream;             use Glib.IO_Stream;
+with Glib.GCredentials;          use Glib.GCredentials;
+with Glib.Simple_Action_Group;   use Glib.Simple_Action_Group;
+with Glib.Simple_Action;         use Glib.Simple_Action;
 with Glib.Action_Map;
 with Glib.Variant;
 with Glib.Error;
 
-with System;                    use System;
+with System;                     use System;
 
 procedure Main is
    use Glib.Test;
@@ -795,49 +796,13 @@ procedure Main is
 
          --  3i. Register_Object_*
          declare
-            use Glib.GDBus_Types;
-            use Interfaces.C.Strings;
-
-            --  Minimal mirror of the top of C struct _GDBusNodeInfo
-            --  Can be changed when we have binding for it
-            type C_GDBus_Node_Info is record
-               Ref_Count  : Glib.Gint;
-               Path       : chars_ptr;
-               Interfaces : System.Address;
-            end record
-              with Convention => C;
-            type C_GDBus_Node_Info_Ptr is access all C_GDBus_Node_Info
-              with Convention => C;
-            function To_Node_Info is
-              new Ada.Unchecked_Conversion (System.Address, C_GDBus_Node_Info_Ptr);
-
-            type Gdbus_Interface_Info_Access is access all Gdbus_Interface_Info
-              with Convention => C;
-
-            type C_Info_Array is array (0 .. 0) of aliased Gdbus_Interface_Info_Access
-              with Convention => C;
-            type C_Info_Array_Ptr is access all C_Info_Array
-              with Convention => C;
-            function To_Info_Array is
-              new Ada.Unchecked_Conversion (System.Address, C_Info_Array_Ptr);
-
-            function C_Node_Info_New_For_Xml
-              (Xml_Data : chars_ptr;
-               Error    : System.Address) return System.Address
-              with Import => True, Convention => C,
-                   External_Name => "g_dbus_node_info_new_for_xml";
-
-            procedure C_Node_Info_Unref (Info : System.Address)
-              with Import => True, Convention => C,
-                   External_Name => "g_dbus_node_info_unref";
-
-            XML_Str          : chars_ptr := New_String
-              ("<node><interface name='org.example.TestInterface'/></node>");
-            Closure_XML_Str  : chars_ptr := New_String
-              ("<node><interface name='org.example.TestClosuresInterface'/></node>");
-            Closure2_XML_Str : chars_ptr := New_String
-              ("<node><interface name='org.example.TestClosures2Interface'/></node>");
-            Node_Info        : System.Address;
+            XML_Str          : constant UTF8_String :=
+              "<node><interface name='org.example.TestInterface'/></node>";
+            Closure_XML_Str  : constant UTF8_String :=
+              "<node><interface name='org.example.TestClosuresInterface'/></node>";
+            Closure2_XML_Str : constant UTF8_String :=
+              "<node><interface name='org.example.TestClosures2Interface'/></node>";
+            Node_Info        : Gdbus_Node_Info_Access;
             Iface            : Gdbus_Interface_Info_Access;
             Vtable           : aliased GDBus_Interface_VTable :=
               (Padding => (others => System.Null_Address),
@@ -845,16 +810,21 @@ procedure Main is
             Reg_Id           : Guint;
          begin
             --  3i1. Register_Object (Success & Error branches)
-            Node_Info := C_Node_Info_New_For_Xml (XML_Str, System.Null_Address);
-            Free (XML_Str);
-            Assert_True (Node_Info /= System.Null_Address);
+            G_New_For_Xml (Node_Info, XML_Str, Error);
+            Assert_True (Node_Info /= null);
 
-            Iface := To_Info_Array (To_Node_Info (Node_Info).Interfaces)(0);
+            declare
+               A : constant Aliased_Gdbus_Interface_Info_Access_Array :=
+                 Gdbus_Interface_Info_Array_Pointers.Value
+                  (Node_Info.Interfaces, 1);
+            begin
+               Iface := A (A'First);
+            end;
 
             --  Success branch: register object at /org/example/TestObject
             Reg_Id := Client_Connection.Register_Object
               (Object_Path         => "/org/example/TestObject",
-               Interface_Info      => Iface.all,
+               Interface_Info      => Iface,
                Vtable              => Vtable'Access,
                User_Data           => System.Null_Address,
                User_Data_Free_Func => null,
@@ -867,7 +837,7 @@ procedure Main is
             Assert_True
               (Client_Connection.Register_Object
                  (Object_Path         => "/org/example/TestObject",
-                  Interface_Info      => Iface.all,
+                  Interface_Info      => Iface,
                   Vtable              => Vtable'Access,
                   User_Data           => System.Null_Address,
                   User_Data_Free_Func => null,
@@ -877,19 +847,24 @@ procedure Main is
 
             --  Clean up registration and node info
             Assert_True (Client_Connection.Unregister_Object (Reg_Id));
-            C_Node_Info_Unref (Node_Info);
+            Unref (Node_Info);
 
             --  3i2. Register_Object_With_Closures (Success & Error branches)
-            Node_Info := C_Node_Info_New_For_Xml (Closure_XML_Str, System.Null_Address);
-            Free (Closure_XML_Str);
-            Assert_True (Node_Info /= System.Null_Address);
+            Node_Info := Gdbus_Node_Info_New_For_Xml (Closure_XML_Str, Error);
+            Assert_True (Node_Info /= null);
 
-            Iface := To_Info_Array (To_Node_Info (Node_Info).Interfaces)(0);
+            declare
+               A : constant Aliased_Gdbus_Interface_Info_Access_Array :=
+                 Gdbus_Interface_Info_Array_Pointers.Value
+                   (Node_Info.Interfaces, 1);
+            begin
+               Iface := A (A'First);
+            end;
 
             --  Success branch: register object with null closures
             Reg_Id := Client_Connection.Register_Object_With_Closures
               (Object_Path          => "/org/example/TestObjectClosures",
-               Interface_Info       => Iface.all,
+               Interface_Info       => Iface,
                Method_Call_Closure  => System.Null_Address,
                Get_Property_Closure => System.Null_Address,
                Set_Property_Closure => System.Null_Address,
@@ -902,7 +877,7 @@ procedure Main is
             Assert_True
               (Client_Connection.Register_Object_With_Closures
                  (Object_Path          => "/org/example/TestObjectClosures",
-                  Interface_Info       => Iface.all,
+                  Interface_Info       => Iface,
                   Method_Call_Closure  => System.Null_Address,
                   Get_Property_Closure => System.Null_Address,
                   Set_Property_Closure => System.Null_Address,
@@ -912,19 +887,24 @@ procedure Main is
 
             --  Clean up registration and node info
             Assert_True (Client_Connection.Unregister_Object (Reg_Id));
-            C_Node_Info_Unref (Node_Info);
+            Unref (Node_Info);
 
             --  3i3. Register_Object_With_Closures2 (Success & Error branches)
-            Node_Info := C_Node_Info_New_For_Xml (Closure2_XML_Str, System.Null_Address);
-            Free (Closure2_XML_Str);
-            Assert_True (Node_Info /= System.Null_Address);
+            Node_Info := Gdbus_Node_Info_New_For_Xml (Closure_XML_Str, Error);
+            Assert_True (Node_Info /= null);
 
-            Iface := To_Info_Array (To_Node_Info (Node_Info).Interfaces)(0);
+            declare
+               A : constant Aliased_Gdbus_Interface_Info_Access_Array :=
+                 Gdbus_Interface_Info_Array_Pointers.Value
+                   (Node_Info.Interfaces, 1);
+            begin
+               Iface := A (A'First);
+            end;
 
             --  Success branch: register object with null closures
             Reg_Id := Client_Connection.Register_Object_With_Closures2
               (Object_Path          => "/org/example/TestObjectClosures2",
-               Interface_Info       => Iface.all,
+               Interface_Info       => Iface,
                Method_Call_Closure  => System.Null_Address,
                Get_Property_Closure => System.Null_Address,
                Set_Property_Closure => System.Null_Address,
@@ -937,7 +917,7 @@ procedure Main is
             Assert_True
               (Client_Connection.Register_Object_With_Closures2
                  (Object_Path          => "/org/example/TestObjectClosures2",
-                  Interface_Info       => Iface.all,
+                  Interface_Info       => Iface,
                   Method_Call_Closure  => System.Null_Address,
                   Get_Property_Closure => System.Null_Address,
                   Set_Property_Closure => System.Null_Address,
@@ -947,13 +927,11 @@ procedure Main is
 
             --  Clean up registration and node info
             Assert_True (Client_Connection.Unregister_Object (Reg_Id));
-            C_Node_Info_Unref (Node_Info);
+            Unref (Node_Info);
          end;
 
          --  3j. Register_Subtree (Success & Error branches)
          declare
-            use Glib.GDBus_Types;
-
             Vtable     : aliased GDBus_Subtree_VTable :=
               (Padding => (others => System.Null_Address),
                others  => System.Null_Address);

@@ -1,6 +1,7 @@
 --  Simple test of the Glib.GDBus_Connection
 with Ada.Synchronous_Task_Control; use Ada.Synchronous_Task_Control;
 with Ada.Command_Line;
+with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 
 with Glib.Menu;
@@ -13,12 +14,12 @@ with Gtkada.Types;
 
 with Glib.Object;
 with Glib.GEnums;               use Glib.GEnums;
-with Glib.GDBus_Types;          use Glib.GDBus_Types;
 with Glib.GDBus_Connection;     use Glib.GDBus_Connection;
 with Glib.GDBus_AuthObserver;   use Glib.GDBus_AuthObserver;
 with Glib.GDBus_Utils;
 with Glib.GDBus_Message;        use Glib.GDBus_Message;
 with Glib.GDBus_Interfaces;     use Glib.GDBus_Interfaces;
+with Glib.GDBus_Server;         use Glib.GDBus_Server;
 with Glib.GUnixFDList;          use Glib.GUnixFDList;
 with Glib.Memory_Input_Stream;  use Glib.Memory_Input_Stream;
 with Glib.Memory_Output_Stream; use Glib.Memory_Output_Stream;
@@ -74,45 +75,18 @@ procedure Main is
       SV       : out FD_Array) return int
      with Import => True, Convention => C, External_Name => "socketpair";
 
-   --  C imports for GDBusServer
-   function g_dbus_server_new_sync
-      (Address     : chars_ptr;
-      Flags       : Guint;
-      Guid        : chars_ptr;
-      Observer    : System.Address;
-      Cancellable : System.Address;
-      Error       : access Glib.Error.GError) return System.Address;
-   pragma Import (C, g_dbus_server_new_sync, "g_dbus_server_new_sync");
-
-   procedure g_dbus_server_start (Server : System.Address);
-   pragma Import (C, g_dbus_server_start, "g_dbus_server_start");
-
-   procedure g_dbus_server_stop (Server : System.Address);
-   pragma Import (C, g_dbus_server_stop, "g_dbus_server_stop");
-
-   function g_dbus_server_get_client_address
-   (Server : System.Address) return chars_ptr;
-   pragma Import
-   (C, g_dbus_server_get_client_address, "g_dbus_server_get_client_address");
-
-   procedure c_g_object_unref (Obj : System.Address);
-   pragma Import (C, c_g_object_unref, "g_object_unref");
-
-   G_DBUS_SERVER_FLAGS_AUTH_ALLOW_ANON : constant Guint := 2;
-
-   Server_Ptr : System.Address;
-
    ------------------------
    --  Shared Test State --
    ------------------------
 
    type GObject_Access is access all Glib.Object.GObject_Record'Class;
 
-   Client   : Glib.GDBus_Connection.Gdbus_Connection;
-   Error    : Glib.Error.GError;
-   Ok       : Boolean;
-   Async    : Ada.Synchronous_Task_Control.Suspension_Object;
-   Do_Raise : Boolean := False;
+   Client      : Glib.GDBus_Connection.Gdbus_Connection;
+   Error       : Glib.Error.GError;
+   Ok          : Boolean;
+   Async       : Ada.Synchronous_Task_Control.Suspension_Object;
+   Do_Raise    : Boolean := False;
+   DBus_Server : Glib.GDBus_Server.Gdbus_Server;
 
    -------------------------------------------------------------------------
    --  Peer Server Task (handles server-side SASL handshake concurrently) --
@@ -312,34 +286,92 @@ procedure Main is
       accept Done;
    end Pump_Task;
 
+   Count : Natural := 0;
+   New_Connection_Cb1 : Boolean := False;
+   New_Connection_Cb2 : Boolean := False;
+
+   function On_New_Connection_Cb1
+     (Self       : access Gdbus_Server_Record'Class;
+      Connection : Glib.GDBus_Connection.Gdbus_Connection)
+   return Boolean is
+   begin
+      Assert_True (DBus_Server.Get_Guid /= "");
+      New_Connection_Cb1 := True;
+      if Count = 1 then
+         return False;
+      else
+         raise Constraint_Error;
+      end if;
+   end On_New_Connection_Cb1;
+
+   function On_New_Connection_Cb2
+     (Self       : access Glib.Object.GObject_Record'Class;
+      Connection : Glib.GDBus_Connection.Gdbus_Connection)
+   return Boolean is
+   begin
+      Assert_True (DBus_Server.Get_Guid /= "");
+      New_Connection_Cb2 := True;
+      if Count = 1 then
+         return True;
+      else
+         raise Constraint_Error;
+      end if;
+   end On_New_Connection_Cb2;
+
    function Create_Server (Guid : UTF8_String) return String is
       use type GLib.Error.GError;
-      C_Addr     : chars_ptr := New_String ("unix:tmpdir=/tmp");
-      C_Guid     : chars_ptr := New_String (Guid);
+      Addr       : UTF8_String := "unix:tmpdir=/tmp";
       Srv_Error  : aliased GLib.Error.GError := null;
+      Slot       : Glib.Menu.Gmenu;
    begin
+      Count := Count + 1;
       --  Create the server on unix:tmpdir=/tmp
-      Server_Ptr := g_dbus_server_new_sync
-         (Address     => C_Addr,
-         Flags       => G_DBUS_SERVER_FLAGS_AUTH_ALLOW_ANON,
-         Guid        => C_Guid,
-         Observer    => System.Null_Address,
-         Cancellable => System.Null_Address,
-         Error       => Srv_Error'Access);
-      Assert_True (Server_Ptr /= System.Null_Address and then Srv_Error = null);
+      if Count = 1 then
+         G_New_Sync
+           (DBus_Server,
+            Addr,
+            G_Dbus_Server_Flags_Authentication_Allow_Anonymous,
+            Guid,
+            null,
+            null,
+            Srv_Error);
 
-      g_dbus_server_start (Server_Ptr);
+      else
+         DBus_Server := Gdbus_Server_New_Sync      
+           (Addr,
+            G_Dbus_Server_Flags_Authentication_Allow_Anonymous,
+            Guid,
+            null,
+            null,
+            Srv_Error);
+      end if;
+
+      Assert_True (DBus_Server /= null);
+      Assert_True (To_Address (C_Proxy (Srv_Error)) = System.Null_Address);
+      Assert_True (DBus_Server.Get_Flags = G_Dbus_Server_Flags_Authentication_Allow_Anonymous);
+      Assert_True (DBus_Server.Get_Guid /= "");
+      Assert_True (not DBus_Server.Is_Active);
+
+      if Count in 1 .. 2 then
+         Slot := Glib.Menu.Gmenu_New;
+         DBus_Server.On_New_Connection (On_New_Connection_Cb1'Unrestricted_Access);
+         DBus_Server.On_New_Connection (On_New_Connection_Cb2'Unrestricted_Access, Slot);
+      end if;
+      DBus_Server.Start;
       delay 0.1;
-      return Value (g_dbus_server_get_client_address (Server_Ptr));
+      return DBus_Server.Get_Client_Address;
    end Create_Server;
 
    -- Stop_Server --
    procedure Stop_Server is
    begin
+      Assert_True (New_Connection_Cb1);
+      Assert_True (New_Connection_Cb2);
+
       Ok := Client.Close_Sync (null, Error);
       Unref (Client);
-      g_dbus_server_stop (Server_Ptr);
-      c_g_object_unref (Server_Ptr);
+      DBus_Server.Stop;
+      Unref (DBus_Server);
    end Stop_Server;
 
    ---------------
@@ -777,6 +809,31 @@ procedure Main is
          Out_S0.Set_Close_Fd (False);
       end;
 
+      -- some tests for GDBus_Server
+      declare
+         use type GLib.Error.GError;
+         Addr       : UTF8_String := "unix:tmpdir=/notexist";
+         Srv_Error  : aliased GLib.Error.GError := null;
+      begin
+         G_New_Sync
+           (DBus_Server,
+            Addr,
+            G_Dbus_Server_Flags_Authentication_Allow_Anonymous,
+            Guid,
+            null,
+            null,
+            Srv_Error);
+         Assert_True (DBus_Server = null);
+
+         DBus_Server := Gdbus_Server_New_Sync      
+           (Addr,
+            G_Dbus_Server_Flags_Authentication_Allow_Anonymous,
+            Guid,
+            null,
+            null,
+            Srv_Error);
+         Assert_True (DBus_Server = null);
+      end;
    end Base_Test;
 
 begin

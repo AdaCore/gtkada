@@ -456,8 +456,10 @@ class GIR(object):
         for pkg in self.packages.values():
             out.write(pkg.spec().encode("UTF-8"))
             out.write(b"\n")
-            out.write(pkg.body().encode("UTF-8"))
-            out.write(b"\n")
+            b = pkg.body().encode("UTF-8")
+            if len(b) != 0:
+                out.write(b)
+                out.write(b"\n")
 
         cout.write(self.ccode.encode("UTF-8"))
 

@@ -16,7 +16,6 @@ enums = (
     "graphene_simd4f_t",
     "graphene_simd4x4f_t",
     "GEnums",
-    "GDBusTypes",
 )
 
 # List of interfaces to bind. These are processed before the widgets themselves
@@ -155,25 +154,25 @@ binding = (
     "--Gio.ConverterOutputStream",  # Not tested yet, from Gio
     "Gio.Credentials",
     "--Gio.DBusActionGroup",  # Not tested yet, from Gio
-    "--Gio.DBusAnnotationInfo",  # Not tested yet, from Gio
-    "--Gio.DBusArgInfo",  # Not tested yet, from Gio
+    "Gio.DBusAnnotationInfo",
+    "Gio.DBusArgInfo",
     "Gio.DBusAuthObserver",
     "Gio.DBusConnection",
-    "--Gio.DBusInterfaceInfo",  # Not tested yet, from Gio
+    "Gio.DBusInterfaceInfo",
     "--Gio.DBusInterfaceSkeleton",  # Not tested yet, from Gio
     "--Gio.DBusMenuModel",  # Not tested yet, from Gio
     "Gio.DBusMessage",
-    "--Gio.DBusMethodInfo",  # Not tested yet, from Gio
+    "Gio.DBusMethodInfo",
     "--Gio.DBusMethodInvocation",  # Not tested yet, from Gio
-    "--Gio.DBusNodeInfo",  # Not tested yet, from Gio
+    "Gio.DBusNodeInfo",
     "--Gio.DBusObjectManagerClient",  # Not tested yet, from Gio
     "--Gio.DBusObjectManagerServer",  # Not tested yet, from Gio
     "--Gio.DBusObjectProxy",  # Not tested yet, from Gio
     "--Gio.DBusObjectSkeleton",  # Not tested yet, from Gio
-    "--Gio.DBusPropertyInfo",  # Not tested yet, from Gio
+    "Gio.DBusPropertyInfo",
     "--Gio.DBusProxy",  # Not tested yet, from Gio
-    "--Gio.DBusServer",  # Not tested yet, from Gio
-    "--Gio.DBusSignalInfo",  # Not tested yet, from Gio
+    "Gio.DBusServer",
+    "Gio.DBusSignalInfo",
     "--Gio.DataInputStream",  # Not tested yet, from Gio
     "--Gio.DataOutputStream",  # Not tested yet, from Gio
     "--Gio.DesktopAppInfo",  # Not tested yet, from Gio
@@ -979,4 +978,12 @@ naming.type_exceptions = {
     # Override type: we do not want to show they derive from GObject
     "GdkWindow": Proxy("Gdk.Gdk_Window"),
     "GdkWindow*": Proxy("Gdk.Gdk_Window"),
+    "GDBusAnnotationInfo*": Proxy("Glib.GDBus_Annotation_Infos.Gdbus_Annotation_Info_Access"),
+    "GDBusArgInfo*": Proxy("Glib.GDBus_Arg_Infos.Gdbus_Arg_Info_Access"),
+    "GDBusInterfaceInfo*": Proxy("Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access"),
+    "GDBusMethodInfo*": Proxy("Glib.GDBus_Method_Infos.Gdbus_Method_Info_Access"),
+    "GDBusNodeInfo*": Proxy("Glib.GDBus_Node_Infos.Gdbus_Node_Info_Access"),
+    "GDBusPropertyInfo*": Proxy("Glib.GDBus_Property_Infos.Gdbus_Property_Info_Access"),
+    "GDBusSignalInfo*": Proxy("Glib.GDBus_Signal_Infos.Gdbus_Signal_Info_Access"),
+    
 }

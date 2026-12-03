@@ -245,7 +245,7 @@ package Glib.GEnums is
 
    type GDBus_Server_Flags is mod 2 ** Integer'Size;
    pragma Convention (C, GDBus_Server_Flags);
-   --  Flags used when creating a Gdbus.Server.Gdbus_Server.
+   --  Flags used when creating a Glib.GDBus_Server.Gdbus_Server.
 
    G_Dbus_Server_Flags_None : constant GDBus_Server_Flags := 0;
    G_Dbus_Server_Flags_Run_In_Thread : constant GDBus_Server_Flags := 1;

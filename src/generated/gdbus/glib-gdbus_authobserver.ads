@@ -22,7 +22,7 @@
 ------------------------------------------------------------------------------
 
 --  The Glib.GDBus_AuthObserver.Gdbus_Auth_Observer type provides a mechanism
---  for participating in how a Gdbus.Server.Gdbus_Server (or a
+--  for participating in how a Glib.GDBus_Server.Gdbus_Server (or a
 --  Glib.GDBus_Connection.Gdbus_Connection) authenticates remote peers. Simply
 --  instantiate a Glib.GDBus_AuthObserver.Gdbus_Auth_Observer and connect to
 --  the signals you are interested in. Note that new signals may be added in
@@ -30,7 +30,7 @@
 --
 --  ## Controlling Authentication Mechanisms
 --
---  By default, a Gdbus.Server.Gdbus_Server or server-side
+--  By default, a Glib.GDBus_Server.Gdbus_Server or server-side
 --  Glib.GDBus_Connection.Gdbus_Connection will allow any authentication
 --  mechanism to be used. If you only want to allow D-Bus connections with the
 --  `EXTERNAL` mechanism, which makes use of credentials passing and is the
@@ -53,7 +53,7 @@
 --
 --  ## Controlling Authorization # {auth-observer}
 --
---  By default, a Gdbus.Server.Gdbus_Server or server-side
+--  By default, a Glib.GDBus_Server.Gdbus_Server or server-side
 --  Glib.GDBus_Connection.Gdbus_Connection will accept connections from any
 --  successfully authenticated user (but not from anonymous connections using
 --  the `ANONYMOUS` mechanism). If you only want to allow D-Bus connections

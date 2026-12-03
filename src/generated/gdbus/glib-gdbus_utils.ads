@@ -21,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the GDBus_Utils class
 
 pragma Warnings (Off, "*is already use-visible*");
 
