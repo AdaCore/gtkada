@@ -67,7 +67,7 @@ build:
     # Publishing the coverage report is long, around 7 minutes
     # (being investigated in IT-4693).
     # Deactivate publication for now, to speed up the CIs.
-    # - publish-pages $gnatcov_report_dir/html --target-subdir $target_subdir --expires 30
+    - publish-pages $gnatcov_report_dir/html --target-subdir $target_subdir --expires 30
 
     # Compute coverage precentage
     - cobertura=$CI_PROJECT_DIR/gnatcov_report/cobertura/cobertura.xml
