@@ -25,6 +25,7 @@
 
 pragma Warnings (Off, "*is already use-visible*");
 with Ada.Command_Line; use Ada.Command_Line;
+with GNAT.OS_Lib;
 with GNAT.Source_Info;
 with Glib.Error;
 with System;
@@ -311,6 +312,14 @@ package Glib.Test is
       Line   : Natural     := GNAT.Source_Info.Line;
       Func   : UTF8_String := GNAT.Source_Info.Enclosing_Entity);
    --  g_assert_error: fail unless Error is non-null and matches Domain/Code.
+
+   ---------------------------------------------------------------------
+   --  Helpers and constants
+
+   Dir_Sep : constant Character := GNAT.OS_Lib.Directory_Separator;
+   function "/" (Dir, Suffix : String) return String is
+        (Dir & Dir_Sep & Suffix);
+      --  Helper for system-agnostic paths
 
    ---------------
    -- Functions --

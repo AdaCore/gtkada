@@ -39,22 +39,24 @@ procedure File_Launcher is
 
    procedure Test_Properties is
       Launcher : Gtk_File_Launcher;
+      Tmp_Dir : constant String := Dir_Sep & "tmp";
+      Launch_Fname : constant String := Tmp_Dir / "gtkada-launch.txt";
       File : constant Glib.GFile.Gfile :=
-        Glib.GFile.New_For_Path ("/tmp/gtkada-launch.txt");
+        Glib.GFile.New_For_Path (Launch_Fname);
       Function_Launcher : constant Gtk_File_Launcher :=
         Gtk_File_Launcher_New (File);
    begin
       --  Check the function constructor before releasing our GFile reference.
       Assert_Cmpstr_Eq
         (Glib.GFile.Get_Path (Function_Launcher.Get_File),
-         "/tmp/gtkada-launch.txt");
+         Launch_Fname);
       Function_Launcher.Unref;
 
       --  Gtk_New takes its own reference, so the caller can release File.
       Gtk_New (Launcher, File);
       Unref (Glib.Types.To_Object (Glib.Types.GType_Interface (File)));
       Assert_Cmpstr_Eq
-        (Glib.GFile.Get_Path (Launcher.Get_File), "/tmp/gtkada-launch.txt");
+        (Glib.GFile.Get_Path (Launcher.Get_File), Launch_Fname);
       Launcher.Set_Always_Ask (True);
       Assert_True (Launcher.Get_Always_Ask);
       Launcher.Set_Always_Ask (False);
