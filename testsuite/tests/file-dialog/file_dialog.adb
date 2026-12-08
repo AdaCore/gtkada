@@ -79,9 +79,10 @@ procedure File_Dialog is
 
    procedure Test_Properties is
       Dialog : Gtk_File_Dialog;
+      Tmp_Dir : constant String := Dir_Sep & "tmp";
       File : constant Glib.GFile.Gfile :=
-        Glib.GFile.New_For_Path ("/tmp/gtkada-picker.txt");
-      Folder : constant Glib.GFile.Gfile := Glib.GFile.New_For_Path ("/tmp");
+        Glib.GFile.New_For_Path (Tmp_Dir / "gtkada-picker.txt");
+      Folder : constant Glib.GFile.Gfile := Glib.GFile.New_For_Path (Tmp_Dir);
       Filters : Glist_Store;
       Filter : Gtk_File_Filter;
    begin
@@ -101,7 +102,7 @@ procedure File_Dialog is
       Unref (Glib.Types.To_Object (Glib.Types.GType_Interface (Folder)));
       Assert_Cmpstr_Eq (Dialog.Get_Initial_Name, "gtkada-picker.txt");
       Assert_Cmpstr_Eq
-        (Glib.GFile.Get_Path (Dialog.Get_Initial_Folder), "/tmp");
+        (Glib.GFile.Get_Path (Dialog.Get_Initial_Folder), Tmp_Dir);
       Dialog.Set_Initial_Name ("example.adb");
       Assert_Cmpstr_Eq (Dialog.Get_Initial_Name, "example.adb");
       Glib.List_Store.G_New (Filters, Gtk.File_Filter.Get_Type);

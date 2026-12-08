@@ -91,7 +91,8 @@ procedure Main is
    ---------------------
 
    procedure Test_Filenames is
-      Filename : constant String := "/tmp/gtkada convert sample";
+      Tmp_Dir  : constant String := Dir_Sep & "tmp";
+      Filename : constant String := Tmp_Dir / "gtkada convert sample";
       URI      : constant String := Filename_To_URI (Filename);
       Hostname : aliased Gtkada.Types.Chars_Ptr := Gtkada.Types.Null_Ptr;
    begin

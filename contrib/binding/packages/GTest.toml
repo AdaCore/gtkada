@@ -123,6 +123,10 @@ pkg = "GNAT.Source_Info"
 use = false
 
 [[extra.with_spec]]
+pkg = "GNAT.OS_Lib"
+use = false
+
+[[extra.with_spec]]
 pkg = "Glib.Error"
 use = false
 
@@ -407,6 +411,14 @@ text = '''
       Line   : Natural     := GNAT.Source_Info.Line;
       Func   : UTF8_String := GNAT.Source_Info.Enclosing_Entity);
    --  g_assert_error: fail unless Error is non-null and matches Domain/Code.
+
+   ---------------------------------------------------------------------
+   --  Helpers and constants
+
+   Dir_Sep : constant Character := GNAT.OS_Lib.Directory_Separator;
+   function "/" (Dir, Suffix : String) return String is
+   (Dir & Dir_Sep & Suffix);
+   --  Helper for system-agnostic paths
 '''
 
 [extra]
