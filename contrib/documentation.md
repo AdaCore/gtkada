@@ -1,18 +1,35 @@
+
 # TOML override schema for the GtkAda binding generator
 
 The GtkAda bindings under `src/generated/` are produced by
 `contrib/binding.py`, which merges two sources of truth:
 
-* the `.gir` files under `contrib/` (one per GObject-introspection
+* the `.gir` files under [contrib](.) (one per GObject-introspection
   namespace: GLib, GObject, Gtk, Gdk, GdkPixbuf, Pango, Gio), which describe what
   the C library exposes; and
 * per-package `.toml` override files under
-  [`contrib/binding/packages/`](packages/), which describe what the
+  [packages/](binding/packages), which describe what the
   Ada surface should look like.
 
 This document is the reference for those `.toml` files. For an
 architectural overview of the generator pipeline see the module
-docstring at the top of [`contrib/binding.py`](binding.py).
+docstring at the top of [`binding.py`](binding.py).
+
+
+## Table of contents
+
+1. [Pipeline at a glance](#pipeline-at-a-glance)
+2. [Enabling a type for binding](#enabling-a-type-for-binding)
+3. [Adding or refining a binding](#adding-or-refining-a-binding)
+4. [Package-level attributes](#package-level-attributes)
+5. [`[doc]` — package documentation](#doc--package-documentation)
+6. [`[[parameter]]` — default parameter overrides](#parameter--default-parameter-overrides)
+7. [`[[method]]` / `[[function]]` / `[[callback]]` / `[[virtual_method]]`](#method--function--callback--virtual_method--subprogram-overrides)
+    1. [`[[method.parameter]]` — per-parameter overrides](#methodparameter--per-parameter-overrides)
+    2. [`[method.doc]` — per-method documentation](#methoddoc--per-method-documentation)
+8. [Type declarations injected into the package](#type-declarations-injected-into-the-package)
+9. [`[extra]` — verbatim Ada/C injections](#extra--verbatim-adac-injections)
+10. [Overriding GObject virtual methods (custom widgets)](#overriding-gobject-virtual-methods-custom-widgets)
 
 ## Pipeline at a glance
 
@@ -176,20 +193,6 @@ at build time. One recurring case:
 * A `[[<table>]]` heading is an *array of tables*, repeatable.
 * "Default" is what the generator does when the key is missing.
 
-## Table of contents
-
-1. [Pipeline at a glance](#pipeline-at-a-glance)
-2. [Enabling a type for binding](#enabling-a-type-for-binding)
-3. [Adding or refining a binding](#adding-or-refining-a-binding)
-4. [Package-level attributes](#package-level-attributes)
-5. [`[doc]` — package documentation](#doc--package-documentation)
-6. [`[[parameter]]` — default parameter overrides](#parameter--default-parameter-overrides)
-7. [`[[method]]` / `[[function]]` / `[[callback]]` / `[[virtual_method]]`](#method--function--callback--virtual_method--subprogram-overrides)
-8. [`[[method.parameter]]` — per-parameter overrides](#methodparameter--per-parameter-overrides)
-9. [`[method.doc]` — per-method documentation](#methoddoc--per-method-documentation)
-10. [Type declarations injected into the package](#type-declarations-injected-into-the-package)
-11. [`[extra]` — verbatim Ada/C injections](#extra--verbatim-adac-injections)
-
 ## Package-level attributes
 
 These keys sit at the top level of the file.
@@ -282,7 +285,6 @@ body of generated `Internal_...` methods that call callbacks.
 | `transfer_ownership` | string | `"full"` if the caller owns the return value and its elements; `"container"` if only the container must be freed; `"none"` if the C library owns it.             |
 | `return_as_param`    | string | Replace the function's return value with an `out` parameter of this name.                    |
 | `return`             | string | Override the C type of the return value. Use `"void"` to turn a function into a procedure. To override the GIR's `@return` documentation use `[method.doc]` `extend` block (see `GtkListItem.toml`). |
-default_return
 | `default_return`     | string | Default return value |
 | `classwide`          | bool   | When `true`, declare the subprogram class-wide rather than as a primitive operation.                                                                        |
 | `polymorphic`        | bool   | When `true`, this GObject constructor may return a subtype of its class; see [Polymorphic constructors](#polymorphic-constructors).                         |
