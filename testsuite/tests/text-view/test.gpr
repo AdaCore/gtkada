@@ -1,10 +1,11 @@
 with "gtkada.gpr";
+
 project Test is
    for Languages use ("Ada", "C");
    for Main use ("main.adb");
    for Object_Dir use "obj";
    for Exec_Dir use "bin";
    package Compiler is
-      for Default_Switches ("C") use GtkAda.Compiler'Default_Switches ("C");
+      for Default_Switches ("C") use GtkAda.Gtk_Include;
    end Compiler;
 end Test;

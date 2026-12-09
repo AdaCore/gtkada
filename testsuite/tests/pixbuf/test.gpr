@@ -1,8 +1,9 @@
 with "gtkada.gpr";
+
 project Test is
    for Languages use ("Ada", "C");
    package Compiler is
-      for Default_Switches ("C") use GtkAda.Compiler'Switches ("C");
+      for Default_Switches ("C") use GtkAda.Gtk_Include;
    end Compiler;
    for Main use ("pixbuf.adb");
    for Object_Dir use "obj";
