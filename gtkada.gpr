@@ -69,6 +69,10 @@ library project GtkAda is
    --  in system directories. To lookup for explicit dependencies `-L` is
    --  used first.
 
+   Gtk_Include := GtkAda_Shared.Gtk_Include;
+   --  List of C compiler switches and include paths for C headers
+   --  Stored here as gprinstall discards Compiler config
+
    case GtkAda_Shared.Library_Kind is
       when "static-pic" | "relocatable" =>
          --  Objects used for static-pic and relocatable are exactly the same
