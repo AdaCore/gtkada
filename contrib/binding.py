@@ -100,15 +100,15 @@ from data import enums, interfaces, binding, manual_binding, user_data_params, d
 import sys
 
 # type hints
-from typing import Any, Optional
+from typing import Optional
 
 # For parsing command line options
 from optparse import OptionParser
 
 # Python interpreter version check:
-# this script does not work with Python version < 3.7 !
+# this script does not work with Python version < 3.12
 
-MIN_PY = (3, 7)
+MIN_PY = (3, 12)
 if sys.version_info < MIN_PY:
     installed = ".".join(map(str, sys.version_info[0:2]))
     required = ".".join(map(str, MIN_PY[0:2]))
