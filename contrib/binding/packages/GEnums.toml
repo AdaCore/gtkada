@@ -1,0 +1,97 @@
+# ============================================================
+#   GEnums
+# ============================================================
+
+ada = "Glib.GEnums"
+
+[[enum]]
+ctype = "GMountMountFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GMountUnmountFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDriveStartStopType"
+prefix = "G_DRIVE_START_STOP_TYPE_"
+
+[[enum]]
+ctype = "GDriveStartFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GMountOperationResult"
+prefix = "G_MOUNT_OPERATION_"
+
+[[enum]]
+ctype = "GAskPasswordFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GPasswordSave"
+prefix = "G_PASSWORD_SAVE_"
+
+[[enum]]
+ctype = "GFileMonitorEvent"
+prefix = "G_FILE_MONITOR_EVENT_"
+
+[[enum]]
+ctype = "GFileMonitorFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GFileAttributeType"
+prefix = "G_FILE_ATTRIBUTE_TYPE_"
+
+[[enum]]
+ctype = "GFileAttributeStatus"
+prefix = "G_FILE_ATTRIBUTE_STATUS_"
+
+[[enum]]
+ctype = "GDBusCapabilityFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusMessageByteOrder"
+prefix = "G_DBUS_MESSAGE_BYTE_ORDER_"
+
+[[enum]]
+ctype = "GDBusMessageFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusMessageHeaderField"
+prefix = "G_DBUS_MESSAGE_HEADER_"
+
+[[enum]]
+ctype = "GDBusMessageType"
+prefix = "G_DBUS_MESSAGE_TYPE_"
+
+[[enum]]
+ctype = "GCredentialsType"
+prefix = "G_CREDENTIALS_TYPE_"
+
+[[enum]]
+ctype = "GDBusConnectionFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusCallFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusSubtreeFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusSendMessageFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusSignalFlags"
+asbitfield = true
+
+[[enum]]
+ctype = "GDBusServerFlags"
+asbitfield = true

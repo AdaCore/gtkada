@@ -155,6 +155,7 @@ package body Gdk.Clipboard is
       Stub_GObject : Glib.Object.GObject_Record;
    begin
       Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+   exception when E : others => Process_Exception (E);
    end Internal_Gasync_Ready_Callback;
 
    package Type_Conversion_Gdk_Clipboard is new Glib.Type_Conversion_Hooks.Hook_Registrator
@@ -226,17 +227,12 @@ package body Gdk.Clipboard is
        Mime_Types  : GNAT.Strings.String_List;
        Io_Priority : Glib.Gint;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
-       Callback    : Gasync_Ready_Callback)
+       Callback    : not null Gasync_Ready_Callback)
    is
       Tmp_Mime_Types : Gtkada.Types.chars_ptr_array := From_String_List (Mime_Types);
    begin
-      if Callback = null then
-         C_Gdk_Clipboard_Read_Async (Get_Object (Self), Tmp_Mime_Types, Io_Priority, Get_Object_Or_Null (GObject (Cancellable)), System.Null_Address, System.Null_Address);
-         Gtkada.Types.Free (Tmp_Mime_Types);
-      else
-         C_Gdk_Clipboard_Read_Async (Get_Object (Self), Tmp_Mime_Types, Io_Priority, Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
-         Gtkada.Types.Free (Tmp_Mime_Types);
-      end if;
+      C_Gdk_Clipboard_Read_Async (Get_Object (Self), Tmp_Mime_Types, Io_Priority, Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
+      Gtkada.Types.Free (Tmp_Mime_Types);
    end Read_Async;
 
    -----------------
@@ -246,7 +242,7 @@ package body Gdk.Clipboard is
    function Read_Finish
       (Self          : not null access Gdk_Clipboard_Record;
        Result        : Glib.G_Async_Result;
-       Out_Mime_Type : access UTF8_String := null;
+       Out_Mime_Type : access Ada.Strings.Unbounded.Unbounded_String := null;
        Error         : out Glib.Error.GError)
        return Glib.Input_Stream.Ginput_Stream
    is
@@ -258,14 +254,14 @@ package body Gdk.Clipboard is
       pragma Import (C, Internal, "gdk_clipboard_read_finish");
       Acc_Error          : aliased Glib.Error.GError;
       Return_Obj         : Glib.Input_Stream.Ginput_Stream;
-      Tmp_Out_Mime_Type  : aliased Gtkada.Types.Chars_Ptr;
+      Tmp_Out_Mime_Type  : aliased Gtkada.Types.Chars_Ptr := Gtkada.Types.Null_Ptr;
       Acc_Out_Mime_Type  : constant access Gtkada.Types.Chars_Ptr := (if Out_Mime_Type /= null then Tmp_Out_Mime_Type'Access else null);
       Stub_Ginput_Stream : Glib.Input_Stream.Ginput_Stream_Record;
       Tmp_Return         : System.Address;
    begin
       Tmp_Return := Internal (Get_Object (Self), Result, Acc_Out_Mime_Type, Acc_Error'Access);
       if Out_Mime_Type /= null then
-         Out_Mime_Type.all := Gtkada.Bindings.Value_Allowing_Null (Tmp_Out_Mime_Type);
+         Out_Mime_Type.all := Ada.Strings.Unbounded.To_Unbounded_String (Gtkada.Bindings.Value_Allowing_Null (Tmp_Out_Mime_Type));
       end if;
       Error := Acc_Error;
       if Error = null then
@@ -389,16 +385,18 @@ package body Gdk.Clipboard is
    function Read_Value_Finish
       (Self   : not null access Gdk_Clipboard_Record;
        Result : Glib.G_Async_Result;
-       Error  : out Glib.Error.GError) return Glib.Values.GValue
+       Error  : out Glib.Error.GError)
+       return Glib.Values.GValue_Const_Access
    is
       function Internal
          (Self      : System.Address;
           Result    : Glib.G_Async_Result;
-          Acc_Error : access Glib.Error.GError) return Glib.Values.GValue;
+          Acc_Error : access Glib.Error.GError)
+          return Glib.Values.GValue_Const_Access;
       pragma Import (C, Internal, "gdk_clipboard_read_value_finish");
       Acc_Error  : aliased Glib.Error.GError;
-      Return_Obj : Glib.Values.GValue;
-      Tmp_Return : Glib.Values.GValue;
+      Return_Obj : Glib.Values.GValue_Const_Access;
+      Tmp_Return : Glib.Values.GValue_Const_Access;
    begin
       Tmp_Return := Internal (Get_Object (Self), Result, Acc_Error'Access);
       Error := Acc_Error;

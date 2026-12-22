@@ -21,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Enums class
 
 pragma Warnings (Off, "*is already use-visible*");
 with Glib;                    use Glib;

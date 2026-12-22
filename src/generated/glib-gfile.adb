@@ -24,7 +24,11 @@
 pragma Style_Checks (Off);
 pragma Warnings (Off, "*is already use-visible*");
 with Ada.Unchecked_Conversion;
+with Glib.App_Info;            use Glib.App_Info;
 with Glib.Error;
+with Glib.File_Monitors;       use Glib.File_Monitors;
+with Glib.GFile_Enumerators;   use Glib.GFile_Enumerators;
+with Glib.GMounts;             use Glib.GMounts;
 pragma Warnings(Off);  --  might be unused
 with Gtkada.Bindings;          use Gtkada.Bindings;
 with Gtkada.Types;             use Gtkada.Types;
@@ -129,6 +133,78 @@ package body Glib.GFile is
    --  satisfied
    --  @param User_Data the data to pass to callback function
 
+   procedure C_G_File_Eject_Mountable_With_Operation
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Unmount_Flags;
+       Mount_Operation : System.Address;
+       Cancellable     : System.Address;
+       Callback        : System.Address;
+       User_Data       : System.Address);
+   pragma Import (C, C_G_File_Eject_Mountable_With_Operation, "g_file_eject_mountable_with_operation");
+   --  Starts an asynchronous eject on a mountable. When this operation has
+   --  completed, Callback will be called with User_User data, and the
+   --  operation can be finalized with
+   --  Glib.GFile.Eject_Mountable_With_Operation_Finish.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  Since: gtk+ 2.22
+   --  @param Flags flags affecting the operation
+   --  @param Mount_Operation a Glib.GMountOperations.Gmount_Operation, or
+   --  null to avoid user interaction
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied
+   --  @param User_Data the data to pass to callback function
+
+   procedure C_G_File_Enumerate_Children_Async
+      (Self        : Gfile;
+       Attributes  : Gtkada.Types.Chars_Ptr;
+       Flags       : GFile_Query_Info_Flags;
+       Io_Priority : Glib.Gint;
+       Cancellable : System.Address;
+       Callback    : System.Address;
+       User_Data   : System.Address);
+   pragma Import (C, C_G_File_Enumerate_Children_Async, "g_file_enumerate_children_async");
+   --  Asynchronously gets the requested information about the files in a
+   --  directory. The result is a Glib.GFile_Enumerators.Gfile_Enumerator
+   --  object that will give out Glib.File_Info.Gfile_Info objects for all the
+   --  files in the directory.
+   --  For more details, see Glib.GFile.Enumerate_Children which is the
+   --  synchronous version of this call.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Enumerate_Children_Finish to get the result of the
+   --  operation.
+   --  @param Attributes an attribute query string
+   --  @param Flags a set of Glib.GFile.GFile_Query_Info_Flags
+   --  @param Io_Priority the [I/O priority][io-priority] of the request
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied
+   --  @param User_Data the data to pass to callback function
+
+   procedure C_G_File_Find_Enclosing_Mount_Async
+      (Self        : Gfile;
+       Io_Priority : Glib.Gint;
+       Cancellable : System.Address;
+       Callback    : System.Address;
+       User_Data   : System.Address);
+   pragma Import (C, C_G_File_Find_Enclosing_Mount_Async, "g_file_find_enclosing_mount_async");
+   --  Asynchronously gets the mount for the file.
+   --  For more details, see Glib.GFile.Find_Enclosing_Mount which is the
+   --  synchronous version of this call.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Find_Enclosing_Mount_Finish to get the result of the
+   --  operation.
+   --  @param Io_Priority the [I/O priority][io-priority] of the request
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied
+   --  @param User_Data the data to pass to callback function
+
    procedure C_G_File_Load_Bytes_Async
       (Self        : Gfile;
        Cancellable : System.Address;
@@ -178,6 +254,57 @@ package body Glib.GFile is
    --  @param Symlink_Value a string with the path for the target of the new
    --  symlink
    --  @param Io_Priority the [I/O priority][io-priority] of the request
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied
+   --  @param User_Data the data to pass to callback function
+
+   procedure C_G_File_Mount_Enclosing_Volume
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Mount_Flags;
+       Mount_Operation : System.Address;
+       Cancellable     : System.Address;
+       Callback        : System.Address;
+       User_Data       : System.Address);
+   pragma Import (C, C_G_File_Mount_Enclosing_Volume, "g_file_mount_enclosing_volume");
+   --  Starts a Mount_Operation, mounting the volume that contains the file
+   --  Location.
+   --  When this operation has completed, Callback will be called with
+   --  User_User data, and the operation can be finalized with
+   --  Glib.GFile.Mount_Enclosing_Volume_Finish.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  @param Flags flags affecting the operation
+   --  @param Mount_Operation a Glib.GMountOperations.Gmount_Operation or null
+   --  to avoid user interaction
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied, or null
+   --  @param User_Data the data to pass to callback function
+
+   procedure C_G_File_Mount_Mountable
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Mount_Flags;
+       Mount_Operation : System.Address;
+       Cancellable     : System.Address;
+       Callback        : System.Address;
+       User_Data       : System.Address);
+   pragma Import (C, C_G_File_Mount_Mountable, "g_file_mount_mountable");
+   --  Mounts a file of type G_FILE_TYPE_MOUNTABLE. Using Mount_Operation, you
+   --  can request callbacks when, for instance, passwords are needed during
+   --  authentication.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Mount_Mountable_Finish to get the result of the
+   --  operation.
+   --  @param Flags flags affecting the operation
+   --  @param Mount_Operation a Glib.GMountOperations.Gmount_Operation, or
+   --  null to avoid user interaction
    --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
    --  to ignore
    --  @param Callback a Gasync_Ready_Callback to call when the request is
@@ -248,6 +375,43 @@ package body Glib.GFile is
    --  @param Callback a Gasync_Ready_Callback to call when the request is
    --  satisfied
    --  @param User_Data the data to pass to callback function
+
+   procedure C_G_File_Poll_Mountable
+      (Self        : Gfile;
+       Cancellable : System.Address;
+       Callback    : System.Address;
+       User_Data   : System.Address);
+   pragma Import (C, C_G_File_Poll_Mountable, "g_file_poll_mountable");
+   --  Polls a file of type Glib.File_Info.G_File_Type_Mountable.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Mount_Mountable_Finish to get the result of the
+   --  operation.
+   --  Use poll_mountable_finish to get the result of the operation.
+   --  Since: gtk+ 2.22
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied, or null
+   --  @param User_Data the data to pass to callback function
+
+   procedure C_G_File_Query_Default_Handler_Async
+      (Self        : Gfile;
+       Io_Priority : Glib.Gint;
+       Cancellable : System.Address;
+       Callback    : System.Address;
+       User_Data   : System.Address);
+   pragma Import (C, C_G_File_Query_Default_Handler_Async, "g_file_query_default_handler_async");
+   --  Async version of Glib.GFile.Query_Default_Handler.
+   --  Since: gtk+ 2.60
+   --  @param Io_Priority the [I/O priority][io-priority] of the request
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  done
+   --  @param User_Data data to pass to Callback
 
    procedure C_G_File_Query_Filesystem_Info_Async
       (Self        : Gfile;
@@ -482,6 +646,59 @@ package body Glib.GFile is
    --  satisfied
    --  @param User_Data the data to pass to callback function
 
+   procedure C_G_File_Start_Mountable
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GDrive_Start_Flags;
+       Start_Operation : System.Address;
+       Cancellable     : System.Address;
+       Callback        : System.Address;
+       User_Data       : System.Address);
+   pragma Import (C, C_G_File_Start_Mountable, "g_file_start_mountable");
+   --  Starts a file of type Glib.File_Info.G_File_Type_Mountable. Using
+   --  Start_Operation, you can request callbacks when, for instance, passwords
+   --  are needed during authentication.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Mount_Mountable_Finish to get the result of the
+   --  operation.
+   --  Use start_mountable_finish to get the result of the operation.
+   --  Since: gtk+ 2.22
+   --  @param Flags flags affecting the operation
+   --  @param Start_Operation a Glib.GMountOperations.Gmount_Operation, or
+   --  null to avoid user interaction
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied, or null
+   --  @param User_Data the data to pass to callback function
+
+   procedure C_G_File_Stop_Mountable
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Unmount_Flags;
+       Mount_Operation : System.Address;
+       Cancellable     : System.Address;
+       Callback        : System.Address;
+       User_Data       : System.Address);
+   pragma Import (C, C_G_File_Stop_Mountable, "g_file_stop_mountable");
+   --  Stops a file of type Glib.File_Info.G_File_Type_Mountable.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Stop_Mountable_Finish to get the result of the
+   --  operation.
+   --  Since: gtk+ 2.22
+   --  @param Flags flags affecting the operation
+   --  @param Mount_Operation a Glib.GMountOperations.Gmount_Operation, or
+   --  null to avoid user interaction.
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied, or null
+   --  @param User_Data the data to pass to callback function
+
    procedure C_G_File_Trash_Async
       (Self        : Gfile;
        Io_Priority : Glib.Gint;
@@ -492,6 +709,32 @@ package body Glib.GFile is
    --  Asynchronously sends File to the Trash location, if possible.
    --  Since: gtk+ 2.38
    --  @param Io_Priority the [I/O priority][io-priority] of the request
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied
+   --  @param User_Data the data to pass to callback function
+
+   procedure C_G_File_Unmount_Mountable_With_Operation
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Unmount_Flags;
+       Mount_Operation : System.Address;
+       Cancellable     : System.Address;
+       Callback        : System.Address;
+       User_Data       : System.Address);
+   pragma Import (C, C_G_File_Unmount_Mountable_With_Operation, "g_file_unmount_mountable_with_operation");
+   --  Unmounts a file of type Glib.File_Info.G_File_Type_Mountable.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call g_file_unmount_mountable_finish to get the result of the operation.
+   --  Use unmount_mountable_with_operation_finish to get the result of the
+   --  operation.
+   --  Since: gtk+ 2.22
+   --  @param Flags flags affecting the operation
+   --  @param Mount_Operation a Glib.GMountOperations.Gmount_Operation, or
+   --  null to avoid user interaction
    --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
    --  to ignore
    --  @param Callback a Gasync_Ready_Callback to call when the request is
@@ -527,6 +770,7 @@ package body Glib.GFile is
       Stub_GObject : Glib.Object.GObject_Record;
    begin
       Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+   exception when E : others => Process_Exception (E);
    end Internal_Gasync_Ready_Callback;
 
    ---------------
@@ -904,6 +1148,132 @@ package body Glib.GFile is
       return Tmp_Return /= 0;
    end Delete_Finish;
 
+   ------------------------------------
+   -- Eject_Mountable_With_Operation --
+   ------------------------------------
+
+   procedure Eject_Mountable_With_Operation
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Unmount_Flags;
+       Mount_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback)
+   is
+   begin
+      if Callback = null then
+         C_G_File_Eject_Mountable_With_Operation (Self, Flags, Get_Object_Or_Null (GObject (Mount_Operation)), Get_Object_Or_Null (GObject (Cancellable)), System.Null_Address, System.Null_Address);
+      else
+         C_G_File_Eject_Mountable_With_Operation (Self, Flags, Get_Object_Or_Null (GObject (Mount_Operation)), Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
+      end if;
+   end Eject_Mountable_With_Operation;
+
+   -------------------------------------------
+   -- Eject_Mountable_With_Operation_Finish --
+   -------------------------------------------
+
+   function Eject_Mountable_With_Operation_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean
+   is
+      function Internal
+         (Self      : Gfile;
+          Result    : Glib.G_Async_Result;
+          Acc_Error : access Glib.Error.GError) return Glib.Gboolean;
+      pragma Import (C, Internal, "g_file_eject_mountable_with_operation_finish");
+      Acc_Error  : aliased Glib.Error.GError;
+      Tmp_Return : Glib.Gboolean;
+   begin
+      Tmp_Return := Internal (Self, Result, Acc_Error'Access);
+      Error := Acc_Error;
+      return Tmp_Return /= 0;
+   end Eject_Mountable_With_Operation_Finish;
+
+   ------------------------
+   -- Enumerate_Children --
+   ------------------------
+
+   function Enumerate_Children
+      (Self        : Gfile;
+       Attributes  : UTF8_String;
+       Flags       : GFile_Query_Info_Flags;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError)
+       return Glib.GFile_Enumerators.Gfile_Enumerator
+   is
+      function Internal
+         (Self        : Gfile;
+          Attributes  : Gtkada.Types.Chars_Ptr;
+          Flags       : GFile_Query_Info_Flags;
+          Cancellable : System.Address;
+          Acc_Error   : access Glib.Error.GError) return System.Address;
+      pragma Import (C, Internal, "g_file_enumerate_children");
+      Acc_Error             : aliased Glib.Error.GError;
+      Return_Obj            : Glib.GFile_Enumerators.Gfile_Enumerator;
+      Tmp_Attributes        : Gtkada.Types.Chars_Ptr := New_String (Attributes);
+      Stub_Gfile_Enumerator : Glib.GFile_Enumerators.Gfile_Enumerator_Record;
+      Tmp_Return            : System.Address;
+   begin
+      Tmp_Return := Internal (Self, Tmp_Attributes, Flags, Get_Object_Or_Null (GObject (Cancellable)), Acc_Error'Access);
+      Error := Acc_Error;
+      Free (Tmp_Attributes);
+      if Error = null then
+         Return_Obj := Glib.GFile_Enumerators.Gfile_Enumerator (Get_User_Data (Tmp_Return, Stub_Gfile_Enumerator));
+      end if;
+      return Return_Obj;
+   end Enumerate_Children;
+
+   ------------------------------
+   -- Enumerate_Children_Async --
+   ------------------------------
+
+   procedure Enumerate_Children_Async
+      (Self        : Gfile;
+       Attributes  : UTF8_String;
+       Flags       : GFile_Query_Info_Flags;
+       Io_Priority : Glib.Gint;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback    : Gasync_Ready_Callback)
+   is
+      Tmp_Attributes : Gtkada.Types.Chars_Ptr := New_String (Attributes);
+   begin
+      if Callback = null then
+         C_G_File_Enumerate_Children_Async (Self, Tmp_Attributes, Flags, Io_Priority, Get_Object_Or_Null (GObject (Cancellable)), System.Null_Address, System.Null_Address);
+         Free (Tmp_Attributes);
+      else
+         C_G_File_Enumerate_Children_Async (Self, Tmp_Attributes, Flags, Io_Priority, Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
+         Free (Tmp_Attributes);
+      end if;
+   end Enumerate_Children_Async;
+
+   -------------------------------
+   -- Enumerate_Children_Finish --
+   -------------------------------
+
+   function Enumerate_Children_Finish
+      (Self  : Gfile;
+       Res   : Glib.G_Async_Result;
+       Error : out Glib.Error.GError)
+       return Glib.GFile_Enumerators.Gfile_Enumerator
+   is
+      function Internal
+         (Self      : Gfile;
+          Res       : Glib.G_Async_Result;
+          Acc_Error : access Glib.Error.GError) return System.Address;
+      pragma Import (C, Internal, "g_file_enumerate_children_finish");
+      Acc_Error             : aliased Glib.Error.GError;
+      Return_Obj            : Glib.GFile_Enumerators.Gfile_Enumerator;
+      Stub_Gfile_Enumerator : Glib.GFile_Enumerators.Gfile_Enumerator_Record;
+      Tmp_Return            : System.Address;
+   begin
+      Tmp_Return := Internal (Self, Res, Acc_Error'Access);
+      Error := Acc_Error;
+      if Error = null then
+         Return_Obj := Glib.GFile_Enumerators.Gfile_Enumerator (Get_User_Data (Tmp_Return, Stub_Gfile_Enumerator));
+      end if;
+      return Return_Obj;
+   end Enumerate_Children_Finish;
+
    -----------
    -- Equal --
    -----------
@@ -914,6 +1284,49 @@ package body Glib.GFile is
    begin
       return Internal (Self, File2) /= 0;
    end Equal;
+
+   --------------------------
+   -- Find_Enclosing_Mount --
+   --------------------------
+
+   function Find_Enclosing_Mount
+      (Self        : Gfile;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError) return Glib.GMounts.Gmount
+   is
+      function Internal
+         (Self        : Gfile;
+          Cancellable : System.Address;
+          Acc_Error   : access Glib.Error.GError) return Glib.GMounts.Gmount;
+      pragma Import (C, Internal, "g_file_find_enclosing_mount");
+      Acc_Error  : aliased Glib.Error.GError;
+      Tmp_Return : Glib.GMounts.Gmount;
+   begin
+      Tmp_Return := Internal (Self, Get_Object_Or_Null (GObject (Cancellable)), Acc_Error'Access);
+      Error := Acc_Error;
+      return
+        (if Error = null
+         then Tmp_Return
+         else Null_Gmount);
+   end Find_Enclosing_Mount;
+
+   --------------------------------
+   -- Find_Enclosing_Mount_Async --
+   --------------------------------
+
+   procedure Find_Enclosing_Mount_Async
+      (Self        : Gfile;
+       Io_Priority : Glib.Gint;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback    : Gasync_Ready_Callback)
+   is
+   begin
+      if Callback = null then
+         C_G_File_Find_Enclosing_Mount_Async (Self, Io_Priority, Get_Object_Or_Null (GObject (Cancellable)), System.Null_Address, System.Null_Address);
+      else
+         C_G_File_Find_Enclosing_Mount_Async (Self, Io_Priority, Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
+      end if;
+   end Find_Enclosing_Mount_Async;
 
    ------------------
    -- Get_Basename --
@@ -1090,7 +1503,7 @@ package body Glib.GFile is
    function Load_Bytes
       (Self        : Gfile;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
-       Etag_Out    : access UTF8_String := null;
+       Etag_Out    : access Ada.Strings.Unbounded.Unbounded_String := null;
        Error       : out Glib.Error.GError) return Glib.Bytes.Gbytes
    is
       function Internal
@@ -1100,20 +1513,19 @@ package body Glib.GFile is
           Acc_Error   : access Glib.Error.GError) return System.Address;
       pragma Import (C, Internal, "g_file_load_bytes");
       Acc_Error    : aliased Glib.Error.GError;
-      Return_Obj   : Glib.Bytes.Gbytes := Null_Gbytes;
-      Tmp_Etag_Out : aliased Gtkada.Types.Chars_Ptr;
+      Tmp_Etag_Out : aliased Gtkada.Types.Chars_Ptr := Gtkada.Types.Null_Ptr;
       Acc_Etag_Out : constant access Gtkada.Types.Chars_Ptr := (if Etag_Out /= null then Tmp_Etag_Out'Access else null);
       Tmp_Return   : System.Address;
    begin
       Tmp_Return := Internal (Self, Get_Object_Or_Null (GObject (Cancellable)), Acc_Etag_Out, Acc_Error'Access);
       if Etag_Out /= null then
-         Etag_Out.all := Gtkada.Bindings.Value_Allowing_Null (Tmp_Etag_Out);
+         Etag_Out.all := Ada.Strings.Unbounded.To_Unbounded_String (Gtkada.Bindings.Value_And_Free (Tmp_Etag_Out));
       end if;
       Error := Acc_Error;
-      if Error = null then
-         Return_Obj := From_Object (Tmp_Return);
-      end if;
-      return Return_Obj;
+      return
+        (if Error = null
+         then From_Object (Tmp_Return)
+         else Null_Gbytes);
    end Load_Bytes;
 
    ----------------------
@@ -1140,7 +1552,7 @@ package body Glib.GFile is
    function Load_Bytes_Finish
       (Self     : Gfile;
        Result   : Glib.G_Async_Result;
-       Etag_Out : access UTF8_String := null;
+       Etag_Out : access Ada.Strings.Unbounded.Unbounded_String := null;
        Error    : out Glib.Error.GError) return Glib.Bytes.Gbytes
    is
       function Internal
@@ -1150,20 +1562,19 @@ package body Glib.GFile is
           Acc_Error : access Glib.Error.GError) return System.Address;
       pragma Import (C, Internal, "g_file_load_bytes_finish");
       Acc_Error    : aliased Glib.Error.GError;
-      Return_Obj   : Glib.Bytes.Gbytes := Null_Gbytes;
-      Tmp_Etag_Out : aliased Gtkada.Types.Chars_Ptr;
+      Tmp_Etag_Out : aliased Gtkada.Types.Chars_Ptr := Gtkada.Types.Null_Ptr;
       Acc_Etag_Out : constant access Gtkada.Types.Chars_Ptr := (if Etag_Out /= null then Tmp_Etag_Out'Access else null);
       Tmp_Return   : System.Address;
    begin
       Tmp_Return := Internal (Self, Result, Acc_Etag_Out, Acc_Error'Access);
       if Etag_Out /= null then
-         Etag_Out.all := Gtkada.Bindings.Value_Allowing_Null (Tmp_Etag_Out);
+         Etag_Out.all := Ada.Strings.Unbounded.To_Unbounded_String (Gtkada.Bindings.Value_And_Free (Tmp_Etag_Out));
       end if;
       Error := Acc_Error;
-      if Error = null then
-         Return_Obj := From_Object (Tmp_Return);
-      end if;
-      return Return_Obj;
+      return
+        (if Error = null
+         then From_Object (Tmp_Return)
+         else Null_Gbytes);
    end Load_Bytes_Finish;
 
    --------------------
@@ -1319,6 +1730,156 @@ package body Glib.GFile is
       Error := Acc_Error;
       return Tmp_Return /= 0;
    end Make_Symbolic_Link_Finish;
+
+   -------------
+   -- Monitor --
+   -------------
+
+   function Monitor
+      (Self        : Gfile;
+       Flags       : Glib.GEnums.GFile_Monitor_Flags;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError)
+       return Glib.File_Monitors.Gfile_Monitor
+   is
+      function Internal
+         (Self        : Gfile;
+          Flags       : Glib.GEnums.GFile_Monitor_Flags;
+          Cancellable : System.Address;
+          Acc_Error   : access Glib.Error.GError) return System.Address;
+      pragma Import (C, Internal, "g_file_monitor");
+      Acc_Error          : aliased Glib.Error.GError;
+      Return_Obj         : Glib.File_Monitors.Gfile_Monitor;
+      Stub_Gfile_Monitor : Glib.File_Monitors.Gfile_Monitor_Record;
+      Tmp_Return         : System.Address;
+   begin
+      Tmp_Return := Internal (Self, Flags, Get_Object_Or_Null (GObject (Cancellable)), Acc_Error'Access);
+      Error := Acc_Error;
+      if Error = null then
+         Return_Obj := Glib.File_Monitors.Gfile_Monitor (Get_User_Data (Tmp_Return, Stub_Gfile_Monitor));
+      end if;
+      return Return_Obj;
+   end Monitor;
+
+   -----------------------
+   -- Monitor_Directory --
+   -----------------------
+
+   function Monitor_Directory
+      (Self        : Gfile;
+       Flags       : Glib.GEnums.GFile_Monitor_Flags;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError)
+       return Glib.File_Monitors.Gfile_Monitor
+   is
+      function Internal
+         (Self        : Gfile;
+          Flags       : Glib.GEnums.GFile_Monitor_Flags;
+          Cancellable : System.Address;
+          Acc_Error   : access Glib.Error.GError) return System.Address;
+      pragma Import (C, Internal, "g_file_monitor_directory");
+      Acc_Error          : aliased Glib.Error.GError;
+      Return_Obj         : Glib.File_Monitors.Gfile_Monitor;
+      Stub_Gfile_Monitor : Glib.File_Monitors.Gfile_Monitor_Record;
+      Tmp_Return         : System.Address;
+   begin
+      Tmp_Return := Internal (Self, Flags, Get_Object_Or_Null (GObject (Cancellable)), Acc_Error'Access);
+      Error := Acc_Error;
+      if Error = null then
+         Return_Obj := Glib.File_Monitors.Gfile_Monitor (Get_User_Data (Tmp_Return, Stub_Gfile_Monitor));
+      end if;
+      return Return_Obj;
+   end Monitor_Directory;
+
+   ------------------
+   -- Monitor_File --
+   ------------------
+
+   function Monitor_File
+      (Self        : Gfile;
+       Flags       : Glib.GEnums.GFile_Monitor_Flags;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError)
+       return Glib.File_Monitors.Gfile_Monitor
+   is
+      function Internal
+         (Self        : Gfile;
+          Flags       : Glib.GEnums.GFile_Monitor_Flags;
+          Cancellable : System.Address;
+          Acc_Error   : access Glib.Error.GError) return System.Address;
+      pragma Import (C, Internal, "g_file_monitor_file");
+      Acc_Error          : aliased Glib.Error.GError;
+      Return_Obj         : Glib.File_Monitors.Gfile_Monitor;
+      Stub_Gfile_Monitor : Glib.File_Monitors.Gfile_Monitor_Record;
+      Tmp_Return         : System.Address;
+   begin
+      Tmp_Return := Internal (Self, Flags, Get_Object_Or_Null (GObject (Cancellable)), Acc_Error'Access);
+      Error := Acc_Error;
+      if Error = null then
+         Return_Obj := Glib.File_Monitors.Gfile_Monitor (Get_User_Data (Tmp_Return, Stub_Gfile_Monitor));
+      end if;
+      return Return_Obj;
+   end Monitor_File;
+
+   ----------------------------
+   -- Mount_Enclosing_Volume --
+   ----------------------------
+
+   procedure Mount_Enclosing_Volume
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Mount_Flags;
+       Mount_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback)
+   is
+   begin
+      if Callback = null then
+         C_G_File_Mount_Enclosing_Volume (Self, Flags, Get_Object_Or_Null (GObject (Mount_Operation)), Get_Object_Or_Null (GObject (Cancellable)), System.Null_Address, System.Null_Address);
+      else
+         C_G_File_Mount_Enclosing_Volume (Self, Flags, Get_Object_Or_Null (GObject (Mount_Operation)), Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
+      end if;
+   end Mount_Enclosing_Volume;
+
+   -----------------------------------
+   -- Mount_Enclosing_Volume_Finish --
+   -----------------------------------
+
+   function Mount_Enclosing_Volume_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean
+   is
+      function Internal
+         (Self      : Gfile;
+          Result    : Glib.G_Async_Result;
+          Acc_Error : access Glib.Error.GError) return Glib.Gboolean;
+      pragma Import (C, Internal, "g_file_mount_enclosing_volume_finish");
+      Acc_Error  : aliased Glib.Error.GError;
+      Tmp_Return : Glib.Gboolean;
+   begin
+      Tmp_Return := Internal (Self, Result, Acc_Error'Access);
+      Error := Acc_Error;
+      return Tmp_Return /= 0;
+   end Mount_Enclosing_Volume_Finish;
+
+   ---------------------
+   -- Mount_Mountable --
+   ---------------------
+
+   procedure Mount_Mountable
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Mount_Flags;
+       Mount_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback)
+   is
+   begin
+      if Callback = null then
+         C_G_File_Mount_Mountable (Self, Flags, Get_Object_Or_Null (GObject (Mount_Operation)), Get_Object_Or_Null (GObject (Cancellable)), System.Null_Address, System.Null_Address);
+      else
+         C_G_File_Mount_Mountable (Self, Flags, Get_Object_Or_Null (GObject (Mount_Operation)), Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
+      end if;
+   end Mount_Mountable;
 
    ------------------------------
    -- Move_Async_With_Closures --
@@ -1510,6 +2071,89 @@ package body Glib.GFile is
    begin
       return Gtkada.Bindings.Value_Allowing_Null (Internal (Self));
    end Peek_Path;
+
+   --------------------
+   -- Poll_Mountable --
+   --------------------
+
+   procedure Poll_Mountable
+      (Self        : Gfile;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback    : Gasync_Ready_Callback)
+   is
+   begin
+      if Callback = null then
+         C_G_File_Poll_Mountable (Self, Get_Object_Or_Null (GObject (Cancellable)), System.Null_Address, System.Null_Address);
+      else
+         C_G_File_Poll_Mountable (Self, Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
+      end if;
+   end Poll_Mountable;
+
+   ---------------------------
+   -- Poll_Mountable_Finish --
+   ---------------------------
+
+   function Poll_Mountable_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean
+   is
+      function Internal
+         (Self      : Gfile;
+          Result    : Glib.G_Async_Result;
+          Acc_Error : access Glib.Error.GError) return Glib.Gboolean;
+      pragma Import (C, Internal, "g_file_poll_mountable_finish");
+      Acc_Error  : aliased Glib.Error.GError;
+      Tmp_Return : Glib.Gboolean;
+   begin
+      Tmp_Return := Internal (Self, Result, Acc_Error'Access);
+      Error := Acc_Error;
+      return Tmp_Return /= 0;
+   end Poll_Mountable_Finish;
+
+   ---------------------------
+   -- Query_Default_Handler --
+   ---------------------------
+
+   function Query_Default_Handler
+      (Self        : Gfile;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError) return Glib.App_Info.Gapp_Info
+   is
+      function Internal
+         (Self        : Gfile;
+          Cancellable : System.Address;
+          Acc_Error   : access Glib.Error.GError)
+          return Glib.App_Info.Gapp_Info;
+      pragma Import (C, Internal, "g_file_query_default_handler");
+      Acc_Error  : aliased Glib.Error.GError;
+      Tmp_Return : Glib.App_Info.Gapp_Info;
+   begin
+      Tmp_Return := Internal (Self, Get_Object_Or_Null (GObject (Cancellable)), Acc_Error'Access);
+      Error := Acc_Error;
+      return
+        (if Error = null
+         then Tmp_Return
+         else Null_Gapp_Info);
+   end Query_Default_Handler;
+
+   ---------------------------------
+   -- Query_Default_Handler_Async --
+   ---------------------------------
+
+   procedure Query_Default_Handler_Async
+      (Self        : Gfile;
+       Io_Priority : Glib.Gint;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback    : Gasync_Ready_Callback)
+   is
+   begin
+      if Callback = null then
+         C_G_File_Query_Default_Handler_Async (Self, Io_Priority, Get_Object_Or_Null (GObject (Cancellable)), System.Null_Address, System.Null_Address);
+      else
+         C_G_File_Query_Default_Handler_Async (Self, Io_Priority, Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
+      end if;
+   end Query_Default_Handler_Async;
 
    ------------------
    -- Query_Exists --
@@ -1866,7 +2510,7 @@ package body Glib.GFile is
        Etag        : UTF8_String := "";
        Make_Backup : Boolean;
        Flags       : GFile_Create_Flags;
-       New_Etag    : access UTF8_String := null;
+       New_Etag    : access Ada.Strings.Unbounded.Unbounded_String := null;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
        Error       : out Glib.Error.GError) return Boolean
    is
@@ -1883,7 +2527,7 @@ package body Glib.GFile is
       pragma Import (C, Internal, "g_file_replace_contents");
       Acc_Error    : aliased Glib.Error.GError;
       Tmp_Etag     : Gtkada.Types.Chars_Ptr;
-      Tmp_New_Etag : aliased Gtkada.Types.Chars_Ptr;
+      Tmp_New_Etag : aliased Gtkada.Types.Chars_Ptr := Gtkada.Types.Null_Ptr;
       Acc_New_Etag : constant access Gtkada.Types.Chars_Ptr := (if New_Etag /= null then Tmp_New_Etag'Access else null);
       Tmp_Return   : Glib.Gboolean;
    begin
@@ -1893,7 +2537,7 @@ package body Glib.GFile is
          else New_String (Etag));
       Tmp_Return := Internal (Self, Contents'Address, Contents'Length, Tmp_Etag, Boolean'Pos (Make_Backup), Flags, Acc_New_Etag, Get_Object_Or_Null (GObject (Cancellable)), Acc_Error'Access);
       if New_Etag /= null then
-         New_Etag.all := Gtkada.Bindings.Value_Allowing_Null (Tmp_New_Etag);
+         New_Etag.all := Ada.Strings.Unbounded.To_Unbounded_String (Gtkada.Bindings.Value_And_Free (Tmp_New_Etag));
       end if;
       Error := Acc_Error;
       Free (Tmp_Etag);
@@ -1971,7 +2615,7 @@ package body Glib.GFile is
    function Replace_Contents_Finish
       (Self     : Gfile;
        Res      : Glib.G_Async_Result;
-       New_Etag : access UTF8_String := null;
+       New_Etag : access Ada.Strings.Unbounded.Unbounded_String := null;
        Error    : out Glib.Error.GError) return Boolean
    is
       function Internal
@@ -1981,13 +2625,13 @@ package body Glib.GFile is
           Acc_Error : access Glib.Error.GError) return Glib.Gboolean;
       pragma Import (C, Internal, "g_file_replace_contents_finish");
       Acc_Error    : aliased Glib.Error.GError;
-      Tmp_New_Etag : aliased Gtkada.Types.Chars_Ptr;
+      Tmp_New_Etag : aliased Gtkada.Types.Chars_Ptr := Gtkada.Types.Null_Ptr;
       Acc_New_Etag : constant access Gtkada.Types.Chars_Ptr := (if New_Etag /= null then Tmp_New_Etag'Access else null);
       Tmp_Return   : Glib.Gboolean;
    begin
       Tmp_Return := Internal (Self, Res, Acc_New_Etag, Acc_Error'Access);
       if New_Etag /= null then
-         New_Etag.all := Gtkada.Bindings.Value_Allowing_Null (Tmp_New_Etag);
+         New_Etag.all := Ada.Strings.Unbounded.To_Unbounded_String (Gtkada.Bindings.Value_And_Free (Tmp_New_Etag));
       end if;
       Error := Acc_Error;
       return Tmp_Return /= 0;
@@ -2140,6 +2784,38 @@ package body Glib.GFile is
       Free (Tmp_Relative_Path);
       return Tmp_Return;
    end Resolve_Relative_Path;
+
+   -------------------
+   -- Set_Attribute --
+   -------------------
+
+   function Set_Attribute
+      (Self        : Gfile;
+       Attribute   : UTF8_String;
+       The_Type    : Glib.GEnums.GFile_Attribute_Type;
+       Value_P     : System.Address;
+       Flags       : GFile_Query_Info_Flags;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError) return Boolean
+   is
+      function Internal
+         (Self        : Gfile;
+          Attribute   : Gtkada.Types.Chars_Ptr;
+          The_Type    : Glib.GEnums.GFile_Attribute_Type;
+          Value_P     : System.Address;
+          Flags       : GFile_Query_Info_Flags;
+          Cancellable : System.Address;
+          Acc_Error   : access Glib.Error.GError) return Glib.Gboolean;
+      pragma Import (C, Internal, "g_file_set_attribute");
+      Acc_Error     : aliased Glib.Error.GError;
+      Tmp_Attribute : Gtkada.Types.Chars_Ptr := New_String (Attribute);
+      Tmp_Return    : Glib.Gboolean;
+   begin
+      Tmp_Return := Internal (Self, Tmp_Attribute, The_Type, Value_P, Flags, Get_Object_Or_Null (GObject (Cancellable)), Acc_Error'Access);
+      Error := Acc_Error;
+      Free (Tmp_Attribute);
+      return Tmp_Return /= 0;
+   end Set_Attribute;
 
    -------------------------------
    -- Set_Attribute_Byte_String --
@@ -2451,6 +3127,88 @@ package body Glib.GFile is
       end if;
    end Set_Display_Name_Async;
 
+   ---------------------
+   -- Start_Mountable --
+   ---------------------
+
+   procedure Start_Mountable
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GDrive_Start_Flags;
+       Start_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback)
+   is
+   begin
+      if Callback = null then
+         C_G_File_Start_Mountable (Self, Flags, Get_Object_Or_Null (GObject (Start_Operation)), Get_Object_Or_Null (GObject (Cancellable)), System.Null_Address, System.Null_Address);
+      else
+         C_G_File_Start_Mountable (Self, Flags, Get_Object_Or_Null (GObject (Start_Operation)), Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
+      end if;
+   end Start_Mountable;
+
+   ----------------------------
+   -- Start_Mountable_Finish --
+   ----------------------------
+
+   function Start_Mountable_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean
+   is
+      function Internal
+         (Self      : Gfile;
+          Result    : Glib.G_Async_Result;
+          Acc_Error : access Glib.Error.GError) return Glib.Gboolean;
+      pragma Import (C, Internal, "g_file_start_mountable_finish");
+      Acc_Error  : aliased Glib.Error.GError;
+      Tmp_Return : Glib.Gboolean;
+   begin
+      Tmp_Return := Internal (Self, Result, Acc_Error'Access);
+      Error := Acc_Error;
+      return Tmp_Return /= 0;
+   end Start_Mountable_Finish;
+
+   --------------------
+   -- Stop_Mountable --
+   --------------------
+
+   procedure Stop_Mountable
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Unmount_Flags;
+       Mount_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback)
+   is
+   begin
+      if Callback = null then
+         C_G_File_Stop_Mountable (Self, Flags, Get_Object_Or_Null (GObject (Mount_Operation)), Get_Object_Or_Null (GObject (Cancellable)), System.Null_Address, System.Null_Address);
+      else
+         C_G_File_Stop_Mountable (Self, Flags, Get_Object_Or_Null (GObject (Mount_Operation)), Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
+      end if;
+   end Stop_Mountable;
+
+   ---------------------------
+   -- Stop_Mountable_Finish --
+   ---------------------------
+
+   function Stop_Mountable_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean
+   is
+      function Internal
+         (Self      : Gfile;
+          Result    : Glib.G_Async_Result;
+          Acc_Error : access Glib.Error.GError) return Glib.Gboolean;
+      pragma Import (C, Internal, "g_file_stop_mountable_finish");
+      Acc_Error  : aliased Glib.Error.GError;
+      Tmp_Return : Glib.Gboolean;
+   begin
+      Tmp_Return := Internal (Self, Result, Acc_Error'Access);
+      Error := Acc_Error;
+      return Tmp_Return /= 0;
+   end Stop_Mountable_Finish;
+
    ------------------------------
    -- Supports_Thread_Contexts --
    ------------------------------
@@ -2523,6 +3281,47 @@ package body Glib.GFile is
       Error := Acc_Error;
       return Tmp_Return /= 0;
    end Trash_Finish;
+
+   --------------------------------------
+   -- Unmount_Mountable_With_Operation --
+   --------------------------------------
+
+   procedure Unmount_Mountable_With_Operation
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Unmount_Flags;
+       Mount_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback)
+   is
+   begin
+      if Callback = null then
+         C_G_File_Unmount_Mountable_With_Operation (Self, Flags, Get_Object_Or_Null (GObject (Mount_Operation)), Get_Object_Or_Null (GObject (Cancellable)), System.Null_Address, System.Null_Address);
+      else
+         C_G_File_Unmount_Mountable_With_Operation (Self, Flags, Get_Object_Or_Null (GObject (Mount_Operation)), Get_Object_Or_Null (GObject (Cancellable)), Internal_Gasync_Ready_Callback'Address, To_Address (Callback));
+      end if;
+   end Unmount_Mountable_With_Operation;
+
+   ---------------------------------------------
+   -- Unmount_Mountable_With_Operation_Finish --
+   ---------------------------------------------
+
+   function Unmount_Mountable_With_Operation_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean
+   is
+      function Internal
+         (Self      : Gfile;
+          Result    : Glib.G_Async_Result;
+          Acc_Error : access Glib.Error.GError) return Glib.Gboolean;
+      pragma Import (C, Internal, "g_file_unmount_mountable_with_operation_finish");
+      Acc_Error  : aliased Glib.Error.GError;
+      Tmp_Return : Glib.Gboolean;
+   begin
+      Tmp_Return := Internal (Self, Result, Acc_Error'Access);
+      Error := Acc_Error;
+      return Tmp_Return /= 0;
+   end Unmount_Mountable_With_Operation_Finish;
 
    -------------------------
    -- New_Build_Filenamev --

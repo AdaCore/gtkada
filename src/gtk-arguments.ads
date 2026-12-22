@@ -43,7 +43,12 @@ with Cairo.Region;
 with Glib.Values;
 with Glib.Object;
 with Glib.Types;
+with GLib.GEnums;
+with Glib.Arrays;
+with Glib.IO_Stream;
+with Glib.Error;
 --  with Gdk.Drag_Contexts;
+with Gdk.Drag;
 with Gdk.Enums;
 with Gdk.Event;
 --  with Gdk.RGBA;
@@ -57,6 +62,7 @@ with Gtk.Print_Operation;
 with Gtk.Text_Iter;
 with Gtk.Text_View;
 with Gtk.Tree_Model;
+with Gtkada.Bindings;
 --  with Gtk.Widget;
 
 package Gtk.Arguments is
@@ -108,6 +114,8 @@ package Gtk.Arguments is
       return Glib.Types.GType_Interface;
    function Unchecked_To_Gint
      (Args : Glib.Values.C_GValues; Num : Guint) return Gint;
+   function Unchecked_To_Gint64
+     (Args : Glib.Values.C_GValues; Num : Guint) return Gint64;
    function Unchecked_To_Gint_Access
      (Args : Glib.Values.C_GValues; Num : Guint) return access Gint;
    function Unchecked_To_Gdouble
@@ -116,6 +124,8 @@ package Gtk.Arguments is
      (Args : Glib.Values.C_GValues; Num : Guint) return access Gdouble;
    function Unchecked_To_Guint
      (Args : Glib.Values.C_GValues; Num : Guint) return Guint;
+   function Unchecked_To_GValue
+     (Args : Glib.Values.C_GValues; Num : Guint) return Glib.Values.GValue;
    function Unchecked_To_UTF8_String
      (Args : Glib.Values.C_GValues; Num : Guint) return UTF8_String;
    --   function Unchecked_To_Context_Id
@@ -125,9 +135,6 @@ package Gtk.Arguments is
    --     (Args : Glib.Values.C_GValues; Num : Guint) return Gdk.RGBA.Gdk_RGBA;
    --   function Unchecked_To_Gdk_Key_Type
    --     (Args : Glib.Values.C_GValues; Num : Guint) return Gdk.Types.Gdk_Key_Type;
-   --   function Unchecked_To_Gdk_Event_Sequence
-   --     (Args : Glib.Values.C_GValues; Num : Guint)
-   --     return Gdk.Event.Gdk_Event_Sequence;
    --   function Unchecked_To_Gdk_Event_Button
    --     is new Glib.Values.Unsafe_Proxy_Nth (Gdk.Event.Gdk_Event_Button);
    --   function Unchecked_To_Gdk_Event_Owner_Change
@@ -167,20 +174,22 @@ package Gtk.Arguments is
    --   function Unchecked_To_Gdk_Drag_Cancel_Reason
    --     is new Glib.Values.Unsafe_Enum_Nth
    --              (Gdk.Drag_Contexts.Gdk_Drag_Cancel_Reason);
+   function Unchecked_To_Drag_Cancel_Reason is new
+     Glib.Values.Unsafe_Enum_Nth (Gdk.Drag.Drag_Cancel_Reason);
    function Unchecked_To_Gtk_Movement_Step is new
      Glib.Values.Unsafe_Enum_Nth (Gtk.Enums.Gtk_Movement_Step);
    --   function Unchecked_To_Gtk_Drag_Result
    --     is new Glib.Values.Unsafe_Enum_Nth (Gtk.Enums.Gtk_Drag_Result);
    function Unchecked_To_Gtk_State_Flags is new
-     Glib.Values.Unsafe_Enum_Nth (Gtk.Enums.Gtk_State_Flags);
+     Glib.Values.Unsafe_Flags_Nth (Gtk.Enums.Gtk_State_Flags);
    --   function Unchecked_To_Gtk_State_Type
    --     is new Glib.Values.Unsafe_Enum_Nth (Gtk.Enums.Gtk_State_Type);
    function Unchecked_To_Gtk_Scroll_Type is new
      Glib.Values.Unsafe_Enum_Nth (Gtk.Enums.Gtk_Scroll_Type);
    function Unchecked_To_Gtk_Text_Direction is new
      Glib.Values.Unsafe_Enum_Nth (Gtk.Enums.Gtk_Text_Direction);
-   --   function Unchecked_To_Gtk_Pan_Direction
-   --     is new Glib.Values.Unsafe_Enum_Nth (Gtk.Enums.Gtk_Pan_Direction);
+   function Unchecked_To_Gtk_Pan_Direction is new
+     Glib.Values.Unsafe_Enum_Nth (Gtk.Enums.Gtk_Pan_Direction);
    function Unchecked_To_Gtk_Position_Type is new
      Glib.Values.Unsafe_Enum_Nth (Gtk.Enums.Gtk_Position_Type);
    function Unchecked_To_Gtk_Event_Sequence_State is new
@@ -211,7 +220,9 @@ package Gtk.Arguments is
    function Unchecked_To_Gtk_Text_Iter
      is new Glib.Values.Unsafe_Proxy_Nth (Gtk.Text_Iter.Gtk_Text_Iter);
    function Unchecked_To_Gdk_Event_Sequence
-     is new Glib.Values.Unsafe_Proxy_Nth (Gdk.Event.Gdk_Event_Sequence);
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Gdk.Event.Gdk_Event_Sequence;
+   --  Preserve the opaque sequence pointer, including null for mouse input.
    function Unchecked_To_Gtk_Text_Extend_Selection is new
      Glib.Values.Unsafe_Enum_Nth (Gtk.Text_View.Gtk_Text_Extend_Selection);
    function Unchecked_To_Gtk_Tree_Iter is new
@@ -231,6 +242,29 @@ package Gtk.Arguments is
    function Unchecked_To_Gdk_Rectangle
      (Args : Glib.Values.C_GValues; Num : Guint)
       return Gdk.Rectangle.Gdk_Rectangle;
+   function Unchecked_To_Gdk_Rectangle_Access
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return access Gdk.Rectangle.Gdk_Rectangle;
+   function Unchecked_To_GMount_Operation_Result
+     is new Glib.Values.Unsafe_Enum_Nth
+        (Glib.GEnums.GMount_Operation_Result);
+   function Unchecked_To_GAsk_Password_Flags is new
+     Glib.Values.Unsafe_Flags_Nth (Glib.GEnums.GAsk_Password_Flags);        
+   function Unchecked_To_Garray_Access
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Glib.Arrays.Garray_Access;
+   function Unchecked_To_chars_ptr_array_access
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Gtkada.Bindings.chars_ptr_array_access;
+   function Unchecked_To_GFile_Monitor_Event is new
+     Glib.Values.Unsafe_Enum_Nth (Glib.GEnums.GFile_Monitor_Event);
+   function Unchecked_To_Giostream
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Glib.IO_Stream.Giostream;
+   function Unchecked_To_GError
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Glib.Error.GError;
+
    --   function Unchecked_To_Gtk_Allocation
    --     (Args : Glib.Values.C_GValues; Num : Guint)
    --     return Gtk.Widget.Gtk_Allocation

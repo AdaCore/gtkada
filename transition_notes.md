@@ -9,6 +9,8 @@
   - moved corresponding contrib/binding/packages/*.toml to contrib/binding/packages/gtk3/
   - deactivated corresponding entries in contrib/data.py
 - Moved GtkAda-specific packages and any gtk3 packages to src/gtk3
+- Bound `Gtk.Level_Bar` and `Gtk.Progress_Bar`, with tests and interactive
+  demos. `create_progress` now uses GTK4 widgets and generated callbacks.
 - Reintroduced the minimal closure of GtkAda packages to allow GLib to build
 - Removed any obsolete code in src/misc.c - translated some code from gtk3 to gtk4
 - Upgraded Glib bindings
@@ -36,8 +38,6 @@
   initialises it with the `GType` the value is to be provided in.
 - `Gtk.Builder.Value_From_String` takes its `Pspec` `in`; C never writes to it.
 
-## gtkada_demo: aligning with gtk4-demo
-
 ### To do — coverage map against upstream
 
 All 110 upstream demos, grouped by what blocks them. "Ready" means every
@@ -48,44 +48,22 @@ land, not a contract.
 
 | missing binding | unlocks |
 | --- | --- |
-| `GtkSignalListItemFactory` (+ `GtkTreeExpander`) | the `Lists/…` demos whose data is plain Ada: `Selections`, `Colors`, `Words`, `Characters`, `Clocks`, `Weather`, and the Step 1 selector itself. Row rendering only; `Lists/Settings`, `Lists/Alternative Settings`, `Lists/Application launcher` and `Lists/File browser` additionally need their data sources (see the list-model row below) |
+| `GtkSignalListItemFactory` (+ `GtkTreeExpander`) | the `Lists/…` demos whose data is plain Ada: `Selections`, `Colors`, `Words`, `Characters`, `Clocks`, `Weather`, and the Step 1 selector itself. Row rendering only |
 | `Gtk.DrawingArea` | `Drawing Area`, `Masking`, `Pango/Rotated Text`, `Pango/Text Mask`, and the substrate for most `Path/…` demos |
-| `Gtk.Image` / `Gtk.Picture` (+ `GdkPixbuf` or `Gdk.Texture` loading) | `Images`, `Image Scaling`, `Image Filtering`, `Cursors`, the `Paintable/…` family, `Icon View/…` |
-| `Gtk.EventController` + the `Gtk.Gesture*` family | `Gestures`, `Paint`, `Text View/Hypertext`, `Constraints/Interactive Constraints` |
-| `GtkDragSource` + `GtkDropTarget` | `Drag-and-Drop`; part of `Pickers and Launchers`; and `Clipboard`, whose demo image is a drag source (that one also needs `Gtk.Image`). Both are absent from `contrib/data.py` — and they, not the generic `Gtk.EventController` / gesture family, are what gtk4 DnD is built from. The content side they need is already generated: `Gdk.Content_Provider`, `Gdk.Content_Formats`, `Gdk.Drag`, `Gdk.Drop` |
-| `Gtk.ListBox` + `Gtk.ListBoxRow` | `List Box/Complex`, `List Box/Controls` |
-| `Gtk.ShortcutController` | `Shortcuts` (`shortcut_triggers.c`) — the `Gtk.Shortcut` / `Shortcut_Action` / `Shortcut_Trigger` half is already bound |
-| `Gtk.SizeGroup` | `Size Groups` |
-| `Gtk.Overlay` | `Overlay/Interactive Overlay`, `Overlay/Decorative Overlay`, `Overlay/Transparency` (`Gtk.Overlay_Layout` is bound, the widget is not) |
-| `Gtk.Revealer` | `Revealer`, `Read More` |
-| `Gtk.FlowBox` (+ `Gtk.FlowBoxChild`) | `Flow Box` |
-| `Gtk.SearchEntry` (+ `Gtk.SearchBar`) | `Entry/Search Entry`, and would enable upstream's search box in our own shell |
-| `Gtk.HeaderBar` | `Header Bar` |
-| `Gtk.InfoBar` | `Info Bars` |
-| `Gtk.AspectFrame` | `Aspect Frame` |
-| `Gtk.Assistant` | `Assistant` |
-| `Gtk.Spinner` | `Spinner` |
-| `Gtk.Scale` (+ `Gtk.Range`) | `Scales` |
-| `Gtk.LevelBar` / `Gtk.ProgressBar` | no upstream demo of its own; kept here because both are one-class bindings that several legacy demos wait on |
+| `Gtk.Image` (`Gtk.Picture`, `Gdk.Pixbuf` and `Gdk.Texture` are bound) | `Images`, `Image Scaling`, `Image Filtering`, `Cursors`, the `Paintable/…` family, `Icon View/…` |
+| `Gtk.EventController` + the `Gtk.Gesture*` family | `Gestures`, `Paint`, `Text View/Hypertext` |
 | `Gtk.IconView` | `Icon View/Icon View Basics`, `Icon View/Editing and Drag-and-Drop` (the latter drags through `GtkIconView`'s own model-drag API, not the DnD controllers) |
-| `Gtk.PasswordEntry` | `Entry/Password Entry` |
 | `Gtk.Accessible.Update_State` / `Update_Property` / `Update_Relation` | `Error States`. The demo's whole subject is flagging an entry invalid and describing why, which is these three calls; every widget it uses is already bound. All three are varargs in C and so unbound, but each has a non-varargs `_value` twin (`gtk_accessible_update_state_value` and friends) taking parallel arrays — that is the shape to bind |
 
 **Needs a substantial new area** - waiting on more than one binding.
 
 | area | demos |
 | --- | --- |
-| `Gsk.Path` + `Gsk.Stroke` + `Gsk.PathBuilder` | `Path/Fill and Stroke`, `Maze`, `Spinner`, `Sweep`, `Text`, `Walk`, `Path Explorer` (7) |
-| `Gsk.Transform` (+ the `Gtk.Fixed` widget) | `Fixed Layout/Cube`, `Fixed Layout/Transformations`. `Gtk.Fixed_Layout` is bound, but both demos position children through `Gsk.Transform`, and there is no `Gsk` binding in the tree at all — no generated sources, no `contrib/binding/packages/` entry, nothing in `contrib/data.py`. A new area, shared with the `Gsk.Path` row. Our own `create_fixed` is *not* in this group: it only calls `Gtk.Fixed.Put` |
-| `GtkConstraint` + `GtkConstraintGuide` (see the `GtkConstraintLayout.toml` entry above) | `Constraints/Simple Constraints`, `Interactive`, `VFL`, `Builder` (4) |
-| `Gtk.GLArea` + GSK renderers | `OpenGL/Gears`, `OpenGL Area`, `Shadertoy` |
+| GSK renderers and demo ports | `OpenGL/Gears`, `Shadertoy` |
 | `GtkMediaStream` / `GtkVideo` | `Video Player`, `Paintable/Media Stream` |
-| `Gtk.PrintOperation` + `PageSetup` + `PrintSettings` (+ `Gtk.PrintContext`, `Gtk.PaperSize`) | `Printing/Printing` |
 | `Gdk.Paintable` implementable from Ada | `Paintable/Simple`, `Animated`, `Emblems`, `SVG`, `Symbolic` (5) |
 | `Gtk.LayoutManager` subclassing from Ada (see the `GtkLayoutManager.toml` entry above) | `Layout Manager/Transition`, `Layout Manager/Transformation` |
 | font introspection (`Pango` attribute iterators, `GtkFontChooser`) | `Pango/Font Explorer`, `Pango/Font Rendering` |
-| `GAppInfo` / `GSettings` / `GFile` list models | `Lists/Application launcher`, `Lists/Settings`, `Lists/Alternative Settings`, `Lists/File browser` (each *also* needs the list-item factory from "One binding away") |
-| `Gtk.FileDialog`, `Gtk.FileLauncher`, `Gtk.UriLauncher`, `Gtk.PrintDialog` (+ `GtkDropTarget`) | `Pickers and Launchers` — a picker/launcher demo, not a list-model one. All four classes are absent from `contrib/data.py` altogether. Its colour and font halves are already bound (`Gtk.ColorDialog` / `Gtk.ColorDialogButton`, `Gtk.FontDialog` / `Gtk.FontDialogButton`), so a colour+font subset can land first and grow |
 | benchmark harness | `Benchmark/Fishbowl`, `Frames`, `Scrolling`, `Themes` |
 
 **Deliberately not ported** - upstream demos we don't intend to port.
@@ -101,33 +79,18 @@ package. Markers: *(gtk3)* = the unit exists only under `src/gtk3`;
 
   | package | not generated / not visible |
   | --- | --- |
-  | `create_cairo` | through `Testcairo_Drawing`: `Gtk.Drawing_Area`, `Gtk.Print_Context`, `Gtk.Print_Operation`, `Gdk.Pixbuf` *(gtk3)*, `Gdk.Cairo` *(gtk3)*, `Gtkada.Printing` *(gtk3)*. `Cairo` itself is bound |
+  | `create_cairo` | through `Testcairo_Drawing`: `Gtk.Drawing_Area`, `Gdk.Cairo` *(gtk3)*, `Gtkada.Printing` *(gtk3)*. `Cairo` itself is bound |
   | `create_calendar` | `Gtk.Calendar` |
-  | `create_clipboard` | `Gtk.Clipboard`, `Gtk.Selection_Data` *(absent)*, `Gtk.Hbutton_Box` *(absent)*, `Gtk.Image`, `Gdk.Pixbuf` *(gtk3)*, `Gdk.Property` *(gtk3)*, `Gdk.Types` *(gtk3)*, `Gtkada.Handlers` *(gtk3)*. gtk4 replaced the first three outright — `Gdk.Clipboard` (bound) plus content providers is the target API, so this is a rewrite |
+  | `create_clipboard` | `Gtk.Clipboard`, `Gtk.Selection_Data` *(absent)*, `Gtk.Hbutton_Box` *(absent)*, `Gtk.Image`, `Gdk.Pixbuf` (bound), `Gdk.Property` *(gtk3)*, `Gdk.Types` *(gtk3)*, `Gtkada.Handlers` *(gtk3)*. gtk4 replaced the first three outright — `Gdk.Clipboard` (bound) plus content providers is the target API, so this is a rewrite |
   | `create_css_accordion`, `create_css_editor` | `Gtk.Container`, which gtk4 removed; the CSS provider, style context, and style provider bindings are available |
   | `create_cursors` | `Gtk.Drawing_Area`, `Gdk.Window` (gtk4: `Gdk.Surface`, bound), `Gdk.Device_Manager` *(absent; gone from gtk4)*, `Gtk.Handlers` *(gtk3)* |
-  | `create_dnd` | `Gtk.Dnd` *(gtk3)*, `Gdk.Dnd` *(gtk3)*, `Gdk.Drag_Contexts` (`--GdkDragContext`), `Gtk.Target_List` *(absent)*, `Gtk.Selection_Data` *(absent)*, `Gtk.Image`, `Gdk.Window` (gtk4: `Gdk.Surface`), `Gdk.Pixbuf` *(gtk3)*, `Gdk.Types` *(gtk3)*, `Gtk.Handlers` *(gtk3)*. gtk4 replaced the whole DnD API with `GtkDragSource` / `GtkDropTarget`, neither in `contrib/data.py`, over the already-generated `Gdk.Content_Provider`: a rewrite, not a port |
-  | `create_entry` | `Gtk.Combo_Box_Text`, `Gtk.Level_Bar`, `Gtk.Search_Entry`, `Gtk.Handlers` *(gtk3)*, plus `Common` (see below) |
-  | `create_file_chooser` | `Gtk.File_Chooser` (the interface) and `Gtk.File_Chooser_Button`; both deprecated upstream since 4.10, so the revival should target `GtkFileDialog` — itself unbound and absent from `contrib/data.py`, i.e. a new binding of its own |
-  | `create_fixed` | `Gtk.Fixed`. It calls only `Gtk.Fixed.Put`, so this really is its whole blocker — it is *not* part of the `Gsk.Transform` group |
-  | `create_flow_box` | `Gtk.Flow_Box`, `Gtk.Flow_Box_Child`, `Gtk.Combo_Box`, `Gtk.Combo_Box_Text`, `Gtk.Handlers` *(gtk3)* |
-  | `create_font_chooser` | `Gtk.Font_Chooser_Widget` |
-  | `create_gestures` | `Gtk.Gesture`, `Gtk.Gesture_Long_Press`, `Gtk.Gesture_Zoom`, `Gtk.Drawing_Area` |
-  | `create_gl` | `Gtk.GLArea`, `Gtk.GRange` (`--Gtk.Range`), `Gtk.Scale`. Its `Epoxy`, `OpenGL` and `Create_GL.GLSL` dependencies are demo-local sources and fine |
-  | `create_notebook` | `Gtk.Combo_Box_Text`, `Gtk.Image`, `Gdk.Pixbuf` *(gtk3)*, `Gtk.Handlers` *(gtk3)*, plus `Common`. `Gtk.Notebook` itself is bound |
-  | `create_opacity` | `Gtk.Scale`, plus `Common` |
-  | `create_pixbuf` | `Gtk.Drawing_Area`, `Gtk.Image`, `Gdk.Pixbuf` *(gtk3)*, `Gdk.Cairo` *(gtk3)*, `Gtkada.Handlers` *(gtk3)* |
-  | `create_print` | `Gtk.Print_Operation`, `Gtk.Print_Context`, `Gtk.Page_Setup`, `Gtk.Paper_Size`, `Gtkada.Printing` *(gtk3)* |
-  | `create_progress` | `Gtk.Progress_Bar`, `Gtk.Combo_Box_Text`, `Gtk.Alignment` (removed in gtk4 — use the child's `Halign` / `Valign`), `Gtkada.Handlers` *(gtk3)*, plus `Common` |
-  | `create_range` | `Gtk.Scale`, `Gtk.Scale_Button`, `Gtk.Scrollbar`, `Gtk.Volume_Button` |
-  | `create_revealer` | `Gtk.Revealer` — genuinely a single binding |
-  | `create_size_groups` | `Gtk.Size_Group`, `Gtk.Handlers` *(gtk3)* |
-  | `create_spinners` | `Gtk.Spinner`, plus `Common` |
+  | `create_dnd` | `Gtk.Dnd` *(gtk3)*, `Gdk.Dnd` *(gtk3)*, `Gdk.Drag_Contexts` (`--GdkDragContext`), `Gtk.Target_List` *(absent)*, `Gtk.Selection_Data` *(absent)*, `Gtk.Image`, `Gdk.Window` (gtk4: `Gdk.Surface`), `Gdk.Types` *(gtk3)*, `Gtk.Handlers` *(gtk3)*. |
+  | `create_notebook` | `Gtk.Combo_Box_Text`, `Gtk.Image`, `Gdk.Pixbuf` (bound), `Gtk.Handlers` *(gtk3)*, plus `Common`. `Gtk.Notebook` itself is bound |
+  | `create_opacity` | `Common` |
 
-  Only `create_fixed`, `create_gestures`, `create_gl` and `create_revealer`
-  are blocked purely on bindings Step 2 already tracks. Every
-  other package wants at least one unit no upstream demo needs and Step 2
-  therefore never schedules (`Gtk.Calendar`, the combo/scale/scrollbar
+  With `create_gestures` restored, every remaining package wants at least
+  one unit no upstream demo needs and Step 2
+  therefore never schedules (`Gtk.Calendar`, the combo
   family, `Gtk.Container`, `Gtk.Clipboard`, `Gtk.Selection_Data`,
   `Gtk.Target_List`, the `Gdk.*` gtk3 units, `Gtkada.Printing`, the handler
   packages), so these need scheduling as ports in their own right.
@@ -135,10 +98,10 @@ package. Markers: *(gtk3)* = the unit exists only under `src/gtk3`;
   row names `GtkFontChooser`, which would carry it.
 
 **`Common` is a shared blocker.** `gtkada_demo/common.ads` withs
-`Gtk.Handlers` *(gtk3)*, so it does not build. All ten of its
-users are commented out today — `create_builder`, `create_entry`,
+`Gtk.Handlers` *(gtk3)*, so it does not build. Its remaining
+users are commented out today — `create_builder`,
 `create_gtkada_builder`, `create_main_loop`, `create_notebook`,
-`create_opacity`, `create_progress`, `create_spinners`,
+`create_opacity`,
 `create_task_monitor`, `create_test_idle` — which is why nothing notices.
 Port `Common` before any of them.
 
@@ -148,12 +111,12 @@ checked against its `with` clauses *and*, where it loads one, its `.ui` /
 
   | package | blocked on | what it needs |
   | --- | --- | --- |
-  | `create_application` | `Gtk.Menu`, `Gtk.Menu_Tool_Button`; `application.ui` uses `GtkToolbar`, `GtkToolButton`, `GtkMenuToolButton`, `GtkSeparatorToolItem`, `GtkInfoBar`, `GtkStatusbar` | rebuild the menu from `Glib.Menu` + `Gtk.Popover_Menu_Bar` (both bound), drop the tool button, and rewrite `application.ui`: the four tool classes are gone from gtk4, so `Gtk.Builder` cannot instantiate them at all. `GtkInfoBar` / `GtkStatusbar` survive in 4.22 (deprecated) and the builder can still create them, but are unbound the moment Ada touches one. The Ada side also calls `Win.Add` and `Gtk_Menu_Tool_Button`, neither of which gtk4 has. `menus.ui` is a plain `GMenu` model and carries over unchanged |
+  | `create_application` | `Gtk.Menu`, `Gtk.Menu_Tool_Button`; `application.ui` uses `GtkToolbar`, `GtkToolButton`, `GtkMenuToolButton`, `GtkSeparatorToolItem`, `GtkInfoBar`, `GtkStatusbar` | rebuild the menu from `Glib.Menu` + `Gtk.Popover_Menu_Bar` (both bound), drop the tool button, and rewrite `application.ui`: the four tool classes are gone from gtk4, so `Gtk.Builder` cannot instantiate them at all. `GtkInfoBar` / `GtkStatusbar` survive in 4.22 (deprecated) and the builder can still create them, with `GtkInfoBar` now bound; `GtkStatusbar` still needs a binding when Ada touches it. The Ada side also calls `Win.Add` and `Gtk_Menu_Tool_Button`, neither of which gtk4 has. `menus.ui` is a plain `GMenu` model and carries over unchanged |
   | `create_builder` | `Gtk.Handlers` *(gtk3)*, `Common`; `gtkbuilder_example.xml` uses `GtkVBox`, `GtkHBox`, `GtkTable` and connects `delete_event` / `destroy` | port the callbacks to the generated `On_*` setters and rewrite the XML: box and table classes went in gtk4 (`GtkBox` with an orientation, `GtkGrid`), `delete_event` becomes `GtkWindow::close-request`, `GtkWidget::destroy` is gone |
   | `create_gtkada_builder` | `Gtkada.Builder` *(gtk3)*, `Common`; the same `gtkbuilder_example.xml` plus `gtkbuilder_custom_widget.xml` (`GtkVBox`, `GtkLinkButton`) | a gtk4 port of `Gtkada.Builder`, or a rewrite onto `Gtk.Builder` + `Gtk.Builder_Cscope` (both bound); the same XML rewrite; and the body casts `Get_Object` results to `Gtk_Hbox`, which gtk4's `Gtk.Box` no longer exports |
   | `create_main_loop` | `Gtk.Main.Main`, `Gtk.Main.Main_Quit`, `Common` | gone from gtk4: the generated `Gtk.Main` keeps only the version accessors and `Init`. Re-think the demo around `Glib.Main` or `Gtk.Application`, or retire it — its subject is the recursive `gtk_main` gtk4 removed |
   | `create_sources` | `Gtkada.Handlers` *(gtk3)* | as `create_builder`; it loads no UI file |
-  | `create_task_monitor` | `Gtk.Progress_Bar`, `Gtk.Handlers` *(gtk3)*, `Common`, and `Task_Worker` from `gtkada_demo/task_project/src` | the binding and the handler port, *and* the task project: `gtkada_demo.gpr` has `with "task_project/task_project"` commented out under a `TRANSITION` marker and `Source_Dirs` set to `"./"`, so `Task_Worker` is out of the source closure. Re-enable the project or fold the worker into `gtkada_demo/` |
+  | `create_task_monitor` | `Gtk.Handlers` *(gtk3)*, `Common`, and `Task_Worker` from `gtkada_demo/task_project/src` | the handler port and the task project: `gtkada_demo.gpr` has `with "task_project/task_project"` commented out under a `TRANSITION` marker and `Source_Dirs` set to `"./"`, so `Task_Worker` is out of the source closure. Re-enable the project or fold the worker into `gtkada_demo/` |
   | `create_test_idle` | `Gtk.Radio_Button`, `Gtk.Handlers` *(gtk3)*, `Common` | gone from gtk4: `Gtk.Check_Button` with `Set_Group` replaces the radio group, plus the handler port |
 
   The `Gtk.Handlers` / `Gtkada.Handlers` port runs through four of these
@@ -256,7 +219,7 @@ GdkEvent.toml:
 
 GdkPixbuf.toml:
 
-- when done, reactivate bindings in GdkTexture.toml
+- `save_to_callbackv` needs a wrapper for callback buffer and error marshalling.
 
 GdkSurface.toml:
 
@@ -279,6 +242,14 @@ GApplication.toml:
   `testsuite/tests/user-guide/ug_application.adb`), and list the flag in
   its "Command line and single instance" section.
 
+GTree.toml:
+
+- `g_settings_backend_flatten_tree` and `g_settings_backend_changed_tree`
+  are disabled ("Requires GTree"): both take a `GTree*`, which is not
+  bound. Re-enable them once `GTree` is bound. Only matters for
+  implementing a settings back end, which is itself deferred (all virtual
+  methods are unbound), so applications are not affected.
+
 GtkApplication.toml:
 
 - when done, reactivate bindings in GtkWindow.toml
@@ -290,20 +261,6 @@ GtkApplication.toml:
 GtkWidget.toml:
 
 - Review the commented-out code imported from the gtk3 bindings, and reactivate as needed.
-
-GtkFixedLayoutChild.toml:
-
-- `gtk_fixed_layout_child_get_transform` and `gtk_fixed_layout_child_set_transform`
-  are currently disabled because they take or return a `GskTransform*` and GSK
-  is not bound yet (no `Gsk-4.0.gir` is loaded). Re-enable them when GSK is
-  bound.
-
-GtkConstraintLayout.toml:
-
-- All methods that take or return a `GtkConstraint` or `GtkConstraintGuide`
-  are currently disabled (add/remove constraint, add/remove guide,
-  observe_constraints, observe_guides, add_constraints_from_description*).
-  Re-enable them once `GtkConstraint` and `GtkConstraintGuide` are bound.
 
 GtkCustomLayout.toml:
 
@@ -360,8 +317,8 @@ What circular dependencies are left, and why:
 ## Dialog widgets (work item #46)
 
 Bound so far: `GtkNativeDialog`, `GtkAlertDialog`, `GtkFontDialog` +
-`GtkFontDialogButton`, `GtkColorDialog` + `GtkColorDialogButton`, and
-`GtkDialog` + `GtkMessageDialog`.
+`GtkFontDialogButton`, `GtkColorDialog` + `GtkColorDialogButton`,
+`GtkDialog` + `GtkMessageDialog`, and `GtkPageSetupUnixDialog`.
 `GdkRGBA` was reactivated to support `GtkColorDialog`. A minimal
 `src/gdk.ads` parent unit was reintroduced for the same reason. The
 GIO async-result pattern is supported via an opaque
@@ -373,11 +330,6 @@ Intentionally deferred:
 - `GtkAppChooserDialog` — deprecated since 4.10. Dropped from the
   work item; its `GtkDialog` dependency has since been bound, so only
   the deprecation stands in the way now.
-- `GtkPageSetupUnixDialog` — depends on `GtkPageSetup` and
-  `GtkPrintSettings`. Revisit once those are bound.
-- `GtkFileDialog` — every interesting method takes or returns
-  `GFile*` / `GListModel<GFile>`. Revisit when `GFile` (Gio
-  interface) is wired up.
 - `GtkFontDialog.choose_font_and_features` — multiple complex out
   parameters; suppressed for now.
 - `GtkFontDialog.{get,set}_filter` — needs `GtkFilter`; suppressed
@@ -535,8 +487,6 @@ Re-enable the matching `bind = false` entries in
   `append_repeating_linear/radial_gradient`) — need `Gsk.ColorStop`.
 - `append_border` / `append_inset_shadow` / `append_outset_shadow` /
   `push_rounded_clip` — need `Gsk.RoundedRect`.
-- `append_fill` / `append_stroke` / `push_fill` / `push_stroke` — need
-  `Gsk.Path`, `Gsk.FillRule`, `Gsk.Stroke`.
 - `append_node` / `to_node` / `transform` — need `Gsk.RenderNode` /
   `Gsk.Transform`.
 - `append_scaled_texture` — needs `Gsk.ScalingFilter`.
@@ -564,3 +514,4 @@ Pango.Attributes (src/generated/pango-attributes.ads) currently provides no:
 
 Revisit and complete /label/markup-parse once the Pango attribute
 introspection bindings are available.
+

@@ -22,6 +22,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+with System.Address_To_Access_Conversions;
 with Ada.Unchecked_Conversion;
 
 package body Gtk.Arguments is
@@ -29,6 +30,7 @@ package body Gtk.Arguments is
    use Glib.Values;
 
    type Cairo_Rectangle_Int_Access is access Cairo.Region.Cairo_Rectangle_Int;
+   type Gdk_Rectangle_Access is access Gdk.Rectangle.Gdk_Rectangle;
    type Gint_Access is access Gint;
    type Gdouble_Access is access Gdouble;
 
@@ -108,15 +110,15 @@ package body Gtk.Arguments is
    -- Unchecked_To_Gdk_Event_Sequence --
    -------------------------------------
 
---   function Unchecked_To_Gdk_Event_Sequence
---     (Args : Glib.Values.C_GValues; Num : Guint)
---     return Gdk.Event.Gdk_Event_Sequence
---   is
---      Val : GValue;
---   begin
---      Unsafe_Nth (Args, Num, Val);
---      return Gdk.Event.Gdk_Event_Sequence (Get_Proxy (Val));
---   end Unchecked_To_Gdk_Event_Sequence;
+   function Unchecked_To_Gdk_Event_Sequence
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Gdk.Event.Gdk_Event_Sequence
+   is
+      Val : GValue;
+   begin
+      Unsafe_Nth (Args, Num, Val);
+      return Gdk.Event.Gdk_Event_Sequence (Get_Proxy (Val));
+   end Unchecked_To_Gdk_Event_Sequence;
 
    ----------------
    -- To_Address --
@@ -211,6 +213,15 @@ package body Gtk.Arguments is
       return Get_Int (Val);
    end Unchecked_To_Gint;
 
+   function Unchecked_To_Gint64
+     (Args : Glib.Values.C_GValues; Num : Guint) return Gint64
+   is
+      Val : GValue;
+   begin
+      Unsafe_Nth (Args, Num, Val);
+      return Get_Int64 (Val);
+   end Unchecked_To_Gint64;
+
    ------------------------------
    -- Unchecked_To_Gint_Access --
    ------------------------------
@@ -253,6 +264,24 @@ package body Gtk.Arguments is
       Unsafe_Nth (Args, Num, Val);
       return Get_Uint (Val);
    end Unchecked_To_Guint;
+
+   -------------------------
+   -- Unchecked_To_GValue --
+   -------------------------
+
+   function Unchecked_To_GValue
+     (Args : Glib.Values.C_GValues; Num : Guint) return Glib.Values.GValue
+   is
+      package Conv is new System.Address_To_Access_Conversions
+        (Glib.Values.GValue);
+      Val : GValue;
+   begin
+      --  A signal parameter of type GValue* is emitted as a G_TYPE_VALUE
+      --  (boxed) one, so what Args holds is a pointer to the GValue. It is
+      --  owned by the emission and must not be unset.
+      Unsafe_Nth (Args, Num, Val);
+      return Conv.To_Pointer (Get_Boxed (Val)).all;
+   end Unchecked_To_GValue;
 
    ------------------------------
    -- Unchecked_To_UTF8_String --
@@ -394,6 +423,78 @@ package body Gtk.Arguments is
    begin
       return (Result.X, Result.Y, Result.Width, Result.Height);
    end Unchecked_To_Gdk_Rectangle;
+
+   ---------------------------------------
+   -- Unchecked_To_Gdk_Rectangle_Access --
+   ---------------------------------------
+
+   function Unchecked_To_Gdk_Rectangle_Access
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return access Gdk.Rectangle.Gdk_Rectangle
+   is
+      function Convert is new Ada.Unchecked_Conversion
+        (C_Proxy, Gdk_Rectangle_Access);
+      Val : GValue;
+   begin
+      Unsafe_Nth (Args, Num, Val);
+      return Convert (Get_Proxy (Val));
+   end Unchecked_To_Gdk_Rectangle_Access;
+
+   --------------------------------
+   -- Unchecked_To_Garray_Access --
+   --------------------------------
+
+   function Unchecked_To_Garray_Access
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Glib.Arrays.Garray_Access
+   is
+      function Convert is new Ada.Unchecked_Conversion
+        (System.Address, Glib.Arrays.Garray_Access);
+      Val : GValue;
+   begin
+      Unsafe_Nth (Args, Num, Val);
+      return Convert (Get_Address (Val));
+   end Unchecked_To_Garray_Access;
+
+   -----------------------------------------
+   -- Unchecked_To_chars_ptr_array_access --
+   -----------------------------------------
+
+   function Unchecked_To_chars_ptr_array_access
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Gtkada.Bindings.chars_ptr_array_access
+   is
+      function Convert is new Ada.Unchecked_Conversion
+        (System.Address, Gtkada.Bindings.chars_ptr_array_access);
+      Val : GValue;
+   begin
+      Unsafe_Nth (Args, Num, Val);
+      return Convert (Get_Address (Val));
+   end Unchecked_To_chars_ptr_array_access;
+
+   ----------------------------
+   -- Unchecked_To_Giostream --
+   ----------------------------
+
+   function Unchecked_To_Giostream
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Glib.IO_Stream.Giostream is
+   begin
+      return Glib.IO_Stream.Giostream (Unchecked_To_Object (Args, Num));
+   end Unchecked_To_Giostream;
+
+   -------------------------
+   -- Unchecked_To_GError --
+   -------------------------
+
+   function Unchecked_To_GError
+     (Args : Glib.Values.C_GValues; Num : Guint)
+      return Glib.Error.GError is
+   begin
+      return Glib.Error.GError
+        (Glib.C_Proxy'(Glib.To_Proxy (Unchecked_To_Address (Args, Num))));
+   end Unchecked_To_GError;
+
 --
 --   ---------------------------
 --   -- Unchecked_To_Gdk_RGBA --

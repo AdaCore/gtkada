@@ -1,0 +1,18 @@
+# ============================================================
+#   GIOMemoryInputStream
+# ============================================================
+
+ada = "Glib.Memory_Input_Stream"
+
+[[extra.with_body]]
+pkg = "Glib.Object"
+
+[[method]]
+id="g_memory_input_stream_new_from_data"
+
+[method.doc]
+extend = true
+text   = '''The method takes ownership of Data, so it cannot be
+backed by short-lived storage or a local array. The method
+automatically calls Destroy() when the array is no longer needed.'''
+

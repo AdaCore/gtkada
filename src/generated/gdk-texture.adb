@@ -26,7 +26,7 @@ pragma Warnings (Off, "*is already use-visible*");
 with Ada.Unchecked_Conversion;
 with Glib.Error;
 with Glib.Type_Conversion_Hooks; use Glib.Type_Conversion_Hooks;
-with Gtkada.Bindings;
+with Gtkada.Bindings;            use Gtkada.Bindings;
 with System;
 pragma Warnings(Off);  --  might be unused
 with Gtkada.Types;               use Gtkada.Types;
@@ -82,11 +82,25 @@ package body Gdk.Texture is
       Stub_GObject : Glib.Object.GObject_Record;
    begin
       Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+   exception when E : others => Process_Exception (E);
    end Internal_Gasync_Ready_Callback;
 
    package Type_Conversion_Gdk_Texture is new Glib.Type_Conversion_Hooks.Hook_Registrator
      (Get_Type'Access, Gdk_Texture_Record);
    pragma Unreferenced (Type_Conversion_Gdk_Texture);
+
+   ------------------------
+   -- Gdk_New_For_Pixbuf --
+   ------------------------
+
+   procedure Gdk_New_For_Pixbuf
+      (Self   : out Gdk_Texture;
+       Pixbuf : not null access Gdk.Pixbuf.Gdk_Pixbuf_Record'Class)
+   is
+   begin
+      Self := new Gdk_Texture_Record;
+      Gdk.Texture.Initialize_For_Pixbuf (Self, Pixbuf);
+   end Gdk_New_For_Pixbuf;
 
    ------------------------
    -- Gdk_New_From_Bytes --
@@ -100,6 +114,10 @@ package body Gdk.Texture is
    begin
       Self := new Gdk_Texture_Record;
       Gdk.Texture.Initialize_From_Bytes (Self, Bytes, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
    end Gdk_New_From_Bytes;
 
    -----------------------
@@ -114,6 +132,10 @@ package body Gdk.Texture is
    begin
       Self := new Gdk_Texture_Record;
       Gdk.Texture.Initialize_From_File (Self, File, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
    end Gdk_New_From_File;
 
    ---------------------------
@@ -128,6 +150,10 @@ package body Gdk.Texture is
    begin
       Self := new Gdk_Texture_Record;
       Gdk.Texture.Initialize_From_Filename (Self, Path, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
    end Gdk_New_From_Filename;
 
    ---------------------------
@@ -144,6 +170,20 @@ package body Gdk.Texture is
    end Gdk_New_From_Resource;
 
    --------------------------------
+   -- Gdk_Texture_New_For_Pixbuf --
+   --------------------------------
+
+   function Gdk_Texture_New_For_Pixbuf
+      (Pixbuf : not null access Gdk.Pixbuf.Gdk_Pixbuf_Record'Class)
+       return Gdk_Texture
+   is
+      Self : constant Gdk_Texture := new Gdk_Texture_Record;
+   begin
+      Gdk.Texture.Initialize_For_Pixbuf (Self, Pixbuf);
+      return Self;
+   end Gdk_Texture_New_For_Pixbuf;
+
+   --------------------------------
    -- Gdk_Texture_New_From_Bytes --
    --------------------------------
 
@@ -151,9 +191,13 @@ package body Gdk.Texture is
       (Bytes : Glib.Bytes.Gbytes;
        Error : out Glib.Error.GError) return Gdk_Texture
    is
-      Self : constant Gdk_Texture := new Gdk_Texture_Record;
+      Self : Gdk_Texture := new Gdk_Texture_Record;
    begin
       Gdk.Texture.Initialize_From_Bytes (Self, Bytes, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
       return Self;
    end Gdk_Texture_New_From_Bytes;
 
@@ -165,9 +209,13 @@ package body Gdk.Texture is
       (File  : Glib.GFile.Gfile;
        Error : out Glib.Error.GError) return Gdk_Texture
    is
-      Self : constant Gdk_Texture := new Gdk_Texture_Record;
+      Self : Gdk_Texture := new Gdk_Texture_Record;
    begin
       Gdk.Texture.Initialize_From_File (Self, File, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
       return Self;
    end Gdk_Texture_New_From_File;
 
@@ -179,9 +227,13 @@ package body Gdk.Texture is
       (Path  : UTF8_String;
        Error : out Glib.Error.GError) return Gdk_Texture
    is
-      Self : constant Gdk_Texture := new Gdk_Texture_Record;
+      Self : Gdk_Texture := new Gdk_Texture_Record;
    begin
       Gdk.Texture.Initialize_From_Filename (Self, Path, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
       return Self;
    end Gdk_Texture_New_From_Filename;
 
@@ -199,6 +251,22 @@ package body Gdk.Texture is
    end Gdk_Texture_New_From_Resource;
 
    ---------------------------
+   -- Initialize_For_Pixbuf --
+   ---------------------------
+
+   procedure Initialize_For_Pixbuf
+      (Self   : not null access Gdk_Texture_Record'Class;
+       Pixbuf : not null access Gdk.Pixbuf.Gdk_Pixbuf_Record'Class)
+   is
+      function Internal (Pixbuf : System.Address) return System.Address;
+      pragma Import (C, Internal, "gdk_texture_new_for_pixbuf");
+   begin
+      if not Self.Is_Created then
+         Set_Object (Self, Internal (Get_Object (Pixbuf)));
+      end if;
+   end Initialize_For_Pixbuf;
+
+   ---------------------------
    -- Initialize_From_Bytes --
    ---------------------------
 
@@ -214,6 +282,7 @@ package body Gdk.Texture is
       Acc_Error  : aliased Glib.Error.GError;
       Tmp_Return : System.Address;
    begin
+      Error := null;
       if not Self.Is_Created then
          Tmp_Return := Internal (Get_Object (Bytes), Acc_Error'Access);
          Error := Acc_Error;
@@ -239,6 +308,7 @@ package body Gdk.Texture is
       Acc_Error  : aliased Glib.Error.GError;
       Tmp_Return : System.Address;
    begin
+      Error := null;
       if not Self.Is_Created then
          Tmp_Return := Internal (File, Acc_Error'Access);
          Error := Acc_Error;
@@ -265,6 +335,7 @@ package body Gdk.Texture is
       Tmp_Path   : Gtkada.Types.Chars_Ptr := New_String (Path);
       Tmp_Return : System.Address;
    begin
+      Error := null;
       if not Self.Is_Created then
          Tmp_Return := Internal (Tmp_Path, Acc_Error'Access);
          Error := Acc_Error;
@@ -575,7 +646,7 @@ package body Gdk.Texture is
    function Load
       (Self        : not null access Gdk_Texture_Record;
        Size        : Glib.Gint;
-       The_Type    : access UTF8_String := null;
+       The_Type    : access Ada.Strings.Unbounded.Unbounded_String := null;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
        Error       : out Glib.Error.GError)
        return Glib.Input_Stream.Ginput_Stream
@@ -589,14 +660,14 @@ package body Gdk.Texture is
       pragma Import (C, Internal, "g_loadable_icon_load");
       Acc_Error          : aliased Glib.Error.GError;
       Return_Obj         : Glib.Input_Stream.Ginput_Stream;
-      Tmp_The_Type       : aliased Gtkada.Types.Chars_Ptr;
+      Tmp_The_Type       : aliased Gtkada.Types.Chars_Ptr := Gtkada.Types.Null_Ptr;
       Acc_The_Type       : constant access Gtkada.Types.Chars_Ptr := (if The_Type /= null then Tmp_The_Type'Access else null);
       Stub_Ginput_Stream : Glib.Input_Stream.Ginput_Stream_Record;
       Tmp_Return         : System.Address;
    begin
       Tmp_Return := Internal (Get_Object (Self), Size, Acc_The_Type, Get_Object_Or_Null (GObject (Cancellable)), Acc_Error'Access);
       if The_Type /= null then
-         The_Type.all := Gtkada.Bindings.Value_Allowing_Null (Tmp_The_Type);
+         The_Type.all := Ada.Strings.Unbounded.To_Unbounded_String (Gtkada.Bindings.Value_And_Free (Tmp_The_Type));
       end if;
       Error := Acc_Error;
       if Error = null then
@@ -612,7 +683,7 @@ package body Gdk.Texture is
    function Load_Finish
       (Self     : not null access Gdk_Texture_Record;
        Res      : Glib.G_Async_Result;
-       The_Type : access UTF8_String := null;
+       The_Type : access Ada.Strings.Unbounded.Unbounded_String := null;
        Error    : out Glib.Error.GError)
        return Glib.Input_Stream.Ginput_Stream
    is
@@ -624,14 +695,14 @@ package body Gdk.Texture is
       pragma Import (C, Internal, "g_loadable_icon_load_finish");
       Acc_Error          : aliased Glib.Error.GError;
       Return_Obj         : Glib.Input_Stream.Ginput_Stream;
-      Tmp_The_Type       : aliased Gtkada.Types.Chars_Ptr;
+      Tmp_The_Type       : aliased Gtkada.Types.Chars_Ptr := Gtkada.Types.Null_Ptr;
       Acc_The_Type       : constant access Gtkada.Types.Chars_Ptr := (if The_Type /= null then Tmp_The_Type'Access else null);
       Stub_Ginput_Stream : Glib.Input_Stream.Ginput_Stream_Record;
       Tmp_Return         : System.Address;
    begin
       Tmp_Return := Internal (Get_Object (Self), Res, Acc_The_Type, Acc_Error'Access);
       if The_Type /= null then
-         The_Type.all := Gtkada.Bindings.Value_Allowing_Null (Tmp_The_Type);
+         The_Type.all := Ada.Strings.Unbounded.To_Unbounded_String (Gtkada.Bindings.Value_And_Free (Tmp_The_Type));
       end if;
       Error := Acc_Error;
       if Error = null then

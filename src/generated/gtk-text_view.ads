@@ -88,6 +88,7 @@
 --  <gtkada_demo>create_text_view.adb</gtkada_demo>
 
 pragma Warnings (Off, "*is already use-visible*");
+with Gdk.Event;               use Gdk.Event;
 with Gdk.Rectangle;           use Gdk.Rectangle;
 with Glib;                    use Glib;
 with Glib.Generic_Properties; use Glib.Generic_Properties;
@@ -99,6 +100,7 @@ with Gtk.Accessible;          use Gtk.Accessible;
 with Gtk.Accessible_Text;     use Gtk.Accessible_Text;
 with Gtk.Adjustment;          use Gtk.Adjustment;
 with Gtk.Atcontext;           use Gtk.Atcontext;
+with Gtk.Border;              use Gtk.Border;
 with Gtk.Buildable;           use Gtk.Buildable;
 with Gtk.Constraint_Target;   use Gtk.Constraint_Target;
 with Gtk.Enums;               use Gtk.Enums;
@@ -746,6 +748,29 @@ package Gtk.Text_View is
    --  Sets the line wrapping for the view.
    --  @param Wrap_Mode a `GtkWrapMode`
 
+   function Im_Context_Filter_Keypress
+      (View  : not null access Gtk_Text_View_Record;
+       Event : Gdk.Event.Gdk_Event) return Boolean;
+   --  Allow the `GtkTextView` input method to internally handle key press and
+   --  release events.
+   --  If this function returns True, then no further processing should be
+   --  done for this key event. See [methodGtk.IMContext.filter_keypress].
+   --  Note that you are expected to call this function from your handler when
+   --  overriding key event handling. This is needed in the case when you need
+   --  to insert your own key handling between the input method and the default
+   --  key event handling of the `GtkTextView`.
+   --  ```c static gboolean gtk_foo_bar_key_press_event (GtkWidget *widget,
+   --  GdkEvent *event) { guint keyval;
+   --  gdk_event_get_keyval ((GdkEvent*)event, &keyval);
+   --  if (keyval == GDK_KEY_Return || keyval == GDK_KEY_KP_Enter) { if
+   --  (gtk_text_view_im_context_filter_keypress (GTK_TEXT_VIEW (widget),
+   --  event)) return TRUE; }
+   --  // Do some stuff
+   --  return GTK_WIDGET_CLASS (gtk_foo_bar_parent_class)->key_press_event
+   --  (widget, event); } ```
+   --  @param Event the key event
+   --  @return True if the input method handled the key event.
+
    function Move_Mark_Onscreen
       (View : not null access Gtk_Text_View_Record;
        Mark : not null access Gtk.Text_Mark.Gtk_Text_Mark_Record'Class)
@@ -975,7 +1000,7 @@ package Gtk.Text_View is
 
    function Get_Border
       (Self   : not null access Gtk_Text_View_Record;
-       Border : out Gtk.Scrollable.Gtk_Border) return Boolean;
+       Border : out Gtk.Border.Gtk_Border) return Boolean;
 
    function Get_Hadjustment
       (Self : not null access Gtk_Text_View_Record)

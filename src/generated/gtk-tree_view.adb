@@ -49,7 +49,7 @@ package body Gtk.Tree_View is
        Cell     : System.Address;
        Func     : System.Address;
        Data     : System.Address;
-       Dnotify  : Glib.G_Destroy_Notify_Address) return Glib.Gint;
+       Dnotify  : System.Address) return Glib.Gint;
    pragma Import (C, C_Gtk_Tree_View_Insert_Column_With_Data_Func, "gtk_tree_view_insert_column_with_data_func");
    pragma Obsolescent (C_Gtk_Tree_View_Insert_Column_With_Data_Func);
    --  Convenience function that inserts a new column into the `GtkTreeView`
@@ -119,7 +119,7 @@ package body Gtk.Tree_View is
       (Self              : System.Address;
        Search_Equal_Func : System.Address;
        Search_User_Data  : System.Address;
-       Search_Destroy    : Glib.G_Destroy_Notify_Address);
+       Search_Destroy    : System.Address);
    pragma Import (C, C_Gtk_Tree_View_Set_Search_Equal_Func, "gtk_tree_view_set_search_equal_func");
    pragma Obsolescent (C_Gtk_Tree_View_Set_Search_Equal_Func);
    --  Sets the compare function for the interactive search capabilities; note
@@ -244,6 +244,7 @@ package body Gtk.Tree_View is
       Stub_Gtk_Cell_Renderer    : Gtk.Cell_Renderer.Gtk_Cell_Renderer_Record;
    begin
       Func (Gtk.Tree_View_Column.Gtk_Tree_View_Column (Get_User_Data (Tree_Column, Stub_Gtk_Tree_View_Column)), Gtk.Cell_Renderer.Gtk_Cell_Renderer (Get_User_Data (Cell, Stub_Gtk_Cell_Renderer)), Tree_Model, Iter.all);
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Tree_Cell_Data_Func;
 
    ---------------------------------------------
@@ -277,6 +278,7 @@ package body Gtk.Tree_View is
       Stub_Gtk_Tree_View : Gtk_Tree_View_Record;
    begin
       Func (Gtk.Tree_View.Gtk_Tree_View (Get_User_Data (Tree_View, Stub_Gtk_Tree_View)), From_Object (Path));
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Tree_View_Mapping_Func;
 
    -----------------------------------------------
@@ -1270,18 +1272,17 @@ package body Gtk.Tree_View is
        Position : Glib.Gint;
        Title    : UTF8_String;
        Cell     : not null access Gtk.Cell_Renderer.Gtk_Cell_Renderer_Record'Class;
-       Func     : Gtk_Tree_Cell_Data_Func;
-       Dnotify  : Glib.G_Destroy_Notify_Address) return Glib.Gint
+       Func     : Gtk_Tree_Cell_Data_Func) return Glib.Gint
    is
       Tmp_Title  : Gtkada.Types.Chars_Ptr := New_String (Title);
       Tmp_Return : Glib.Gint;
    begin
       if Func = null then
-         Tmp_Return := C_Gtk_Tree_View_Insert_Column_With_Data_Func (Get_Object (Self), Position, Tmp_Title, Get_Object (Cell), System.Null_Address, System.Null_Address, Dnotify);
+         Tmp_Return := C_Gtk_Tree_View_Insert_Column_With_Data_Func (Get_Object (Self), Position, Tmp_Title, Get_Object (Cell), System.Null_Address, System.Null_Address, System.Null_Address);
          Free (Tmp_Title);
          return Tmp_Return;
       else
-         Tmp_Return := C_Gtk_Tree_View_Insert_Column_With_Data_Func (Get_Object (Self), Position, Tmp_Title, Get_Object (Cell), Internal_Gtk_Tree_Cell_Data_Func'Address, To_Address (Func), Dnotify);
+         Tmp_Return := C_Gtk_Tree_View_Insert_Column_With_Data_Func (Get_Object (Self), Position, Tmp_Title, Get_Object (Cell), Internal_Gtk_Tree_Cell_Data_Func'Address, To_Address (Func), System.Null_Address);
          Free (Tmp_Title);
          return Tmp_Return;
       end if;
@@ -1331,20 +1332,19 @@ package body Gtk.Tree_View is
           Title    : UTF8_String;
           Cell     : not null access Gtk.Cell_Renderer.Gtk_Cell_Renderer_Record'Class;
           Func     : Gtk_Tree_Cell_Data_Func;
-          Data     : User_Data_Type;
-          Dnotify  : Glib.G_Destroy_Notify_Address) return Glib.Gint
+          Data     : User_Data_Type) return Glib.Gint
       is
          Tmp_Title  : Gtkada.Types.Chars_Ptr := New_String (Title);
          Tmp_Return : Glib.Gint;
          D          : System.Address;
       begin
          if Func = null then
-            Tmp_Return := C_Gtk_Tree_View_Insert_Column_With_Data_Func (Get_Object (Self), Position, Tmp_Title, Get_Object (Cell), System.Null_Address, System.Null_Address, Dnotify);
+            Tmp_Return := C_Gtk_Tree_View_Insert_Column_With_Data_Func (Get_Object (Self), Position, Tmp_Title, Get_Object (Cell), System.Null_Address, System.Null_Address, Users.Free_Data'Address);
             Free (Tmp_Title);
             return Tmp_Return;
          else
             D := Users.Build (To_Address (Func), Data);
-            Tmp_Return := C_Gtk_Tree_View_Insert_Column_With_Data_Func (Get_Object (Self), Position, Tmp_Title, Get_Object (Cell), Internal_Cb'Address, D, Dnotify);
+            Tmp_Return := C_Gtk_Tree_View_Insert_Column_With_Data_Func (Get_Object (Self), Position, Tmp_Title, Get_Object (Cell), Internal_Cb'Address, D, Users.Free_Data'Address);
             Free (Tmp_Title);
             return Tmp_Return;
          end if;
@@ -1366,6 +1366,7 @@ package body Gtk.Tree_View is
          Stub_Gtk_Cell_Renderer    : Gtk.Cell_Renderer.Gtk_Cell_Renderer_Record;
       begin
          To_Gtk_Tree_Cell_Data_Func (D.Func) (Gtk.Tree_View_Column.Gtk_Tree_View_Column (Get_User_Data (Tree_Column, Stub_Gtk_Tree_View_Column)), Gtk.Cell_Renderer.Gtk_Cell_Renderer (Get_User_Data (Cell, Stub_Gtk_Cell_Renderer)), Tree_Model, Iter.all, D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
    end Insert_Column_With_Data_Func_User_Data;
@@ -1474,6 +1475,7 @@ package body Gtk.Tree_View is
          Stub_Gtk_Tree_View : Gtk.Tree_View.Gtk_Tree_View_Record;
       begin
          To_Gtk_Tree_View_Mapping_Func (D.Func) (Gtk.Tree_View.Gtk_Tree_View (Get_User_Data (Tree_View, Stub_Gtk_Tree_View)), From_Object (Path), D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
       -----------------------
@@ -2079,14 +2081,13 @@ package body Gtk.Tree_View is
 
    procedure Set_Search_Equal_Func
       (Self              : not null access Gtk_Tree_View_Record;
-       Search_Equal_Func : Gtk_Tree_View_Search_Equal_Func;
-       Search_Destroy    : Glib.G_Destroy_Notify_Address)
+       Search_Equal_Func : Gtk_Tree_View_Search_Equal_Func)
    is
    begin
       if Search_Equal_Func = null then
-         C_Gtk_Tree_View_Set_Search_Equal_Func (Get_Object (Self), System.Null_Address, System.Null_Address, Search_Destroy);
+         C_Gtk_Tree_View_Set_Search_Equal_Func (Get_Object (Self), System.Null_Address, System.Null_Address, System.Null_Address);
       else
-         C_Gtk_Tree_View_Set_Search_Equal_Func (Get_Object (Self), Internal_Gtk_Tree_View_Search_Equal_Func'Address, To_Address (Search_Equal_Func), Search_Destroy);
+         C_Gtk_Tree_View_Set_Search_Equal_Func (Get_Object (Self), Internal_Gtk_Tree_View_Search_Equal_Func'Address, To_Address (Search_Equal_Func), System.Null_Address);
       end if;
    end Set_Search_Equal_Func;
 
@@ -2147,16 +2148,15 @@ package body Gtk.Tree_View is
       procedure Set_Search_Equal_Func
          (Self              : not null access Gtk.Tree_View.Gtk_Tree_View_Record'Class;
           Search_Equal_Func : Gtk_Tree_View_Search_Equal_Func;
-          Search_User_Data  : User_Data_Type;
-          Search_Destroy    : Glib.G_Destroy_Notify_Address)
+          Search_User_Data  : User_Data_Type)
       is
          D : System.Address;
       begin
          if Search_Equal_Func = null then
-            C_Gtk_Tree_View_Set_Search_Equal_Func (Get_Object (Self), System.Null_Address, System.Null_Address, Search_Destroy);
+            C_Gtk_Tree_View_Set_Search_Equal_Func (Get_Object (Self), System.Null_Address, System.Null_Address, Users.Free_Data'Address);
          else
             D := Users.Build (To_Address (Search_Equal_Func), Search_User_Data);
-            C_Gtk_Tree_View_Set_Search_Equal_Func (Get_Object (Self), Internal_Cb'Address, D, Search_Destroy);
+            C_Gtk_Tree_View_Set_Search_Equal_Func (Get_Object (Self), Internal_Cb'Address, D, Users.Free_Data'Address);
          end if;
       end Set_Search_Equal_Func;
 
@@ -2341,15 +2341,14 @@ package body Gtk.Tree_View is
 
    function Get_Border
       (Self   : not null access Gtk_Tree_View_Record;
-       Border : out Gtk.Scrollable.Gtk_Border) return Boolean
+       Border : out Gtk.Border.Gtk_Border) return Boolean
    is
       function Internal
          (Self       : System.Address;
-          Acc_Border : access Gtk.Scrollable.Gtk_Border)
-          return Glib.Gboolean;
+          Acc_Border : access Gtk.Border.Gtk_Border) return Glib.Gboolean;
       pragma Import (C, Internal, "gtk_scrollable_get_border");
-      Acc_Border     : aliased Gtk.Scrollable.Gtk_Border;
-      Tmp_Acc_Border : aliased Gtk.Scrollable.Gtk_Border;
+      Acc_Border     : aliased Gtk.Border.Gtk_Border;
+      Tmp_Acc_Border : aliased Gtk.Border.Gtk_Border;
       Tmp_Return     : Glib.Gboolean;
    begin
       Tmp_Return := Internal (Get_Object (Self), Tmp_Acc_Border'Access);
@@ -2690,14 +2689,14 @@ package body Gtk.Tree_View is
      (System.Address, Cb_GObject_Gtk_Movement_Step_Gint_Boolean_Boolean_Boolean);
 
    function Cb_To_Address is new Ada.Unchecked_Conversion
-     (Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void, System.Address);
+     (Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void, System.Address);
    function Address_To_Cb is new Ada.Unchecked_Conversion
-     (System.Address, Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void);
+     (System.Address, Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void);
 
    function Cb_To_Address is new Ada.Unchecked_Conversion
-     (Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void, System.Address);
+     (Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void, System.Address);
    function Address_To_Cb is new Ada.Unchecked_Conversion
-     (System.Address, Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void);
+     (System.Address, Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void);
 
    function Cb_To_Address is new Ada.Unchecked_Conversion
      (Cb_Gtk_Tree_View_Gtk_Tree_Iter_Gtk_Tree_Path_Void, System.Address);
@@ -2760,7 +2759,7 @@ package body Gtk.Tree_View is
    procedure Connect
       (Object  : access Gtk_Tree_View_Record'Class;
        C_Name  : Glib.Signal_Name;
-       Handler : Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void;
+       Handler : Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void;
        After   : Boolean);
 
    procedure Connect
@@ -2811,7 +2810,7 @@ package body Gtk.Tree_View is
    procedure Connect_Slot
       (Object  : access Gtk_Tree_View_Record'Class;
        C_Name  : Glib.Signal_Name;
-       Handler : Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void;
+       Handler : Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void;
        After   : Boolean;
        Slot    : access Glib.Object.GObject_Record'Class := null);
 
@@ -2897,14 +2896,14 @@ package body Gtk.Tree_View is
        User_Data       : System.Address);
    pragma Convention (C, Marsh_GObject_Gtk_Tree_Iter_Gtk_Tree_Path_Void);
 
-   procedure Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void
+   procedure Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void
       (Closure         : GClosure;
        Return_Value    : Glib.Values.GValue;
        N_Params        : Glib.Guint;
        Params          : Glib.Values.C_GValues;
        Invocation_Hint : System.Address;
        User_Data       : System.Address);
-   pragma Convention (C, Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void);
+   pragma Convention (C, Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void);
 
    procedure Marsh_GObject_Void
       (Closure         : GClosure;
@@ -2969,14 +2968,14 @@ package body Gtk.Tree_View is
        User_Data       : System.Address);
    pragma Convention (C, Marsh_Gtk_Tree_View_Gtk_Tree_Iter_Gtk_Tree_Path_Void);
 
-   procedure Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void
+   procedure Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void
       (Closure         : GClosure;
        Return_Value    : Glib.Values.GValue;
        N_Params        : Glib.Guint;
        Params          : Glib.Values.C_GValues;
        Invocation_Hint : System.Address;
        User_Data       : System.Address);
-   pragma Convention (C, Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void);
+   pragma Convention (C, Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void);
 
    procedure Marsh_Gtk_Tree_View_Void
       (Closure         : GClosure;
@@ -3051,14 +3050,14 @@ package body Gtk.Tree_View is
    procedure Connect
       (Object  : access Gtk_Tree_View_Record'Class;
        C_Name  : Glib.Signal_Name;
-       Handler : Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void;
+       Handler : Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void;
        After   : Boolean)
    is
    begin
       Unchecked_Do_Signal_Connect
         (Object      => Object,
          C_Name      => C_Name,
-         Marshaller  => Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void'Access,
+         Marshaller  => Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void'Access,
          Handler     => Cb_To_Address (Handler),--  Set in the closure
          After       => After);
    end Connect;
@@ -3209,7 +3208,7 @@ package body Gtk.Tree_View is
    procedure Connect_Slot
       (Object  : access Gtk_Tree_View_Record'Class;
        C_Name  : Glib.Signal_Name;
-       Handler : Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void;
+       Handler : Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void;
        After   : Boolean;
        Slot    : access Glib.Object.GObject_Record'Class := null)
    is
@@ -3217,7 +3216,7 @@ package body Gtk.Tree_View is
       Unchecked_Do_Signal_Connect
         (Object      => Object,
          C_Name      => C_Name,
-         Marshaller  => Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void'Access,
+         Marshaller  => Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void'Access,
          Handler     => Cb_To_Address (Handler),--  Set in the closure
          Slot_Object => Slot,
          After       => After);
@@ -3322,11 +3321,14 @@ package body Gtk.Tree_View is
       pragma Unreferenced (N_Params, Params, Invocation_Hint, User_Data);
       H   : constant Cb_GObject_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
-      V   : aliased Boolean := H (Obj);
+      V   : aliased Boolean;
    begin
+      V := H (Obj);
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_GObject_Boolean;
 
    -----------------------------------
@@ -3344,11 +3346,14 @@ package body Gtk.Tree_View is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_GObject_Boolean_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Boolean (Params, 1));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Boolean (Params, 1));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_GObject_Boolean_Boolean;
 
    ---------------------------------------------------
@@ -3366,11 +3371,14 @@ package body Gtk.Tree_View is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_GObject_Boolean_Boolean_Boolean_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Boolean (Params, 1), Unchecked_To_Boolean (Params, 2), Unchecked_To_Boolean (Params, 3));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Boolean (Params, 1), Unchecked_To_Boolean (Params, 2), Unchecked_To_Boolean (Params, 3));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_GObject_Boolean_Boolean_Boolean_Boolean;
 
    ------------------------------------------------------------------
@@ -3388,11 +3396,14 @@ package body Gtk.Tree_View is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_GObject_Gtk_Movement_Step_Gint_Boolean_Boolean_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Gtk_Movement_Step (Params, 1), Unchecked_To_Gint (Params, 2), Unchecked_To_Boolean (Params, 3), Unchecked_To_Boolean (Params, 4));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Gtk_Movement_Step (Params, 1), Unchecked_To_Gint (Params, 2), Unchecked_To_Boolean (Params, 3), Unchecked_To_Boolean (Params, 4));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_GObject_Gtk_Movement_Step_Gint_Boolean_Boolean_Boolean;
 
    -------------------------------------------------------
@@ -3410,11 +3421,14 @@ package body Gtk.Tree_View is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_GObject_Gtk_Tree_Iter_Gtk_Tree_Path_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Gtk_Tree_Iter (Params, 1), Gtk.Tree_Model.From_Object (Unchecked_To_Address (Params, 2)));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Gtk_Tree_Iter (Params, 1), Gtk.Tree_Model.From_Object (Unchecked_To_Address (Params, 2)));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_GObject_Gtk_Tree_Iter_Gtk_Tree_Path_Boolean;
 
    ----------------------------------------------------
@@ -3438,11 +3452,11 @@ package body Gtk.Tree_View is
       when E : others => Process_Exception (E);
    end Marsh_GObject_Gtk_Tree_Iter_Gtk_Tree_Path_Void;
 
-   -----------------------------------------------------------
-   -- Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void --
-   -----------------------------------------------------------
+   -------------------------------------------------------------------
+   -- Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void --
+   -------------------------------------------------------------------
 
-   procedure Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void
+   procedure Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void
       (Closure         : GClosure;
        Return_Value    : Glib.Values.GValue;
        N_Params        : Glib.Guint;
@@ -3451,13 +3465,13 @@ package body Gtk.Tree_View is
        User_Data       : System.Address)
    is
       pragma Unreferenced (Return_Value, N_Params, Invocation_Hint, User_Data);
-      H   : constant Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void := Address_To_Cb (Get_Callback (Closure));
+      H   : constant Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
    begin
       H (Obj, Gtk.Tree_Model.From_Object (Unchecked_To_Address (Params, 1)), Gtk.Tree_View_Column.Gtk_Tree_View_Column (Unchecked_To_Object (Params, 2)));
    exception
       when E : others => Process_Exception (E);
-   end Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void;
+   end Marsh_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void;
 
    ------------------------
    -- Marsh_GObject_Void --
@@ -3495,11 +3509,14 @@ package body Gtk.Tree_View is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_Gtk_Tree_View_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gtk_Tree_View := Gtk_Tree_View (Unchecked_To_Object (Params, 0));
-      V   : aliased Boolean := H (Obj);
+      V   : aliased Boolean;
    begin
+      V := H (Obj);
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_Gtk_Tree_View_Boolean;
 
    -----------------------------------------
@@ -3517,11 +3534,14 @@ package body Gtk.Tree_View is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_Gtk_Tree_View_Boolean_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gtk_Tree_View := Gtk_Tree_View (Unchecked_To_Object (Params, 0));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Boolean (Params, 1));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Boolean (Params, 1));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_Gtk_Tree_View_Boolean_Boolean;
 
    ---------------------------------------------------------
@@ -3539,11 +3559,14 @@ package body Gtk.Tree_View is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_Gtk_Tree_View_Boolean_Boolean_Boolean_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gtk_Tree_View := Gtk_Tree_View (Unchecked_To_Object (Params, 0));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Boolean (Params, 1), Unchecked_To_Boolean (Params, 2), Unchecked_To_Boolean (Params, 3));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Boolean (Params, 1), Unchecked_To_Boolean (Params, 2), Unchecked_To_Boolean (Params, 3));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_Gtk_Tree_View_Boolean_Boolean_Boolean_Boolean;
 
    ------------------------------------------------------------------------
@@ -3561,11 +3584,14 @@ package body Gtk.Tree_View is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_Gtk_Tree_View_Gtk_Movement_Step_Gint_Boolean_Boolean_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gtk_Tree_View := Gtk_Tree_View (Unchecked_To_Object (Params, 0));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Gtk_Movement_Step (Params, 1), Unchecked_To_Gint (Params, 2), Unchecked_To_Boolean (Params, 3), Unchecked_To_Boolean (Params, 4));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Gtk_Movement_Step (Params, 1), Unchecked_To_Gint (Params, 2), Unchecked_To_Boolean (Params, 3), Unchecked_To_Boolean (Params, 4));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_Gtk_Tree_View_Gtk_Movement_Step_Gint_Boolean_Boolean_Boolean;
 
    -------------------------------------------------------------
@@ -3583,11 +3609,14 @@ package body Gtk.Tree_View is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_Gtk_Tree_View_Gtk_Tree_Iter_Gtk_Tree_Path_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gtk_Tree_View := Gtk_Tree_View (Unchecked_To_Object (Params, 0));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Gtk_Tree_Iter (Params, 1), Gtk.Tree_Model.From_Object (Unchecked_To_Address (Params, 2)));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Gtk_Tree_Iter (Params, 1), Gtk.Tree_Model.From_Object (Unchecked_To_Address (Params, 2)));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_Gtk_Tree_View_Gtk_Tree_Iter_Gtk_Tree_Path_Boolean;
 
    ----------------------------------------------------------
@@ -3611,11 +3640,11 @@ package body Gtk.Tree_View is
       when E : others => Process_Exception (E);
    end Marsh_Gtk_Tree_View_Gtk_Tree_Iter_Gtk_Tree_Path_Void;
 
-   -----------------------------------------------------------------
-   -- Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void --
-   -----------------------------------------------------------------
+   -------------------------------------------------------------------------
+   -- Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void --
+   -------------------------------------------------------------------------
 
-   procedure Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void
+   procedure Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void
       (Closure         : GClosure;
        Return_Value    : Glib.Values.GValue;
        N_Params        : Glib.Guint;
@@ -3624,13 +3653,13 @@ package body Gtk.Tree_View is
        User_Data       : System.Address)
    is
       pragma Unreferenced (Return_Value, N_Params, Invocation_Hint, User_Data);
-      H   : constant Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void := Address_To_Cb (Get_Callback (Closure));
+      H   : constant Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gtk_Tree_View := Gtk_Tree_View (Unchecked_To_Object (Params, 0));
    begin
       H (Obj, Gtk.Tree_Model.From_Object (Unchecked_To_Address (Params, 1)), Gtk.Tree_View_Column.Gtk_Tree_View_Column (Unchecked_To_Object (Params, 2)));
    exception
       when E : others => Process_Exception (E);
-   end Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void;
+   end Marsh_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void;
 
    ------------------------------
    -- Marsh_Gtk_Tree_View_Void --
@@ -3767,7 +3796,7 @@ package body Gtk.Tree_View is
 
    procedure On_Row_Activated
       (Self  : not null access Gtk_Tree_View_Record;
-       Call  : Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Void;
+       Call  : Cb_Gtk_Tree_View_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void;
        After : Boolean := False)
    is
    begin
@@ -3780,7 +3809,7 @@ package body Gtk.Tree_View is
 
    procedure On_Row_Activated
       (Self  : not null access Gtk_Tree_View_Record;
-       Call  : Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Void;
+       Call  : Cb_GObject_Gtk_Tree_Path_Gtk_Tree_View_Column_Or_Null_Void;
        Slot  : not null access Glib.Object.GObject_Record'Class;
        After : Boolean := False)
    is

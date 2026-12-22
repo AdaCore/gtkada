@@ -25,6 +25,7 @@ pragma Style_Checks (Off);
 pragma Warnings (Off, "*is already use-visible*");
 with Ada.Unchecked_Conversion;
 with Glib.Object;
+with Gtkada.Bindings;          use Gtkada.Bindings;
 pragma Warnings(Off);  --  might be unused
 with Gtkada.Types;             use Gtkada.Types;
 pragma Warnings(On);
@@ -86,6 +87,7 @@ package body Gtk.Cell_Layout is
       Stub_Gtk_Cell_Renderer : Gtk.Cell_Renderer.Gtk_Cell_Renderer_Record;
    begin
       Func (Cell_Layout, Gtk.Cell_Renderer.Gtk_Cell_Renderer (Get_User_Data (Cell, Stub_Gtk_Cell_Renderer)), Tree_Model, Iter.all);
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Cell_Layout_Data_Func;
 
    -------------------
@@ -254,6 +256,7 @@ package body Gtk.Cell_Layout is
          Stub_Gtk_Cell_Renderer : Gtk.Cell_Renderer.Gtk_Cell_Renderer_Record;
       begin
          To_Gtk_Cell_Layout_Data_Func (D.Func) (Cell_Layout, Gtk.Cell_Renderer.Gtk_Cell_Renderer (Get_User_Data (Cell, Stub_Gtk_Cell_Renderer)), Tree_Model, Iter.all, D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
       ------------------------

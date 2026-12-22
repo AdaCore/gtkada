@@ -27,6 +27,7 @@ with Ada.Unchecked_Conversion;
 with Gdk.Surface;
 with Glib.Type_Conversion_Hooks; use Glib.Type_Conversion_Hooks;
 with Glib.Values;                use Glib.Values;
+with Gtk.Application;            use Gtk.Application;
 with Gtk.Arguments;              use Gtk.Arguments;
 pragma Warnings(Off);  --  might be unused
 with Gtkada.Bindings;            use Gtkada.Bindings;
@@ -175,6 +176,21 @@ package body Gtk.Window is
    begin
       Internal (Get_Object (Self), Get_Object (Monitor));
    end Fullscreen_On_Monitor;
+
+   ---------------------
+   -- Get_Application --
+   ---------------------
+
+   function Get_Application
+      (Self : not null access Gtk_Window_Record)
+       return Gtk.Application.Gtk_Application
+   is
+      function Internal (Self : System.Address) return System.Address;
+      pragma Import (C, Internal, "gtk_window_get_application");
+      Stub_Gtk_Application : Gtk.Application.Gtk_Application_Record;
+   begin
+      return Gtk.Application.Gtk_Application (Get_User_Data (Internal (Get_Object (Self)), Stub_Gtk_Application));
+   end Get_Application;
 
    ---------------
    -- Get_Child --
@@ -571,6 +587,22 @@ package body Gtk.Window is
    begin
       Internal (Get_Object (Window_Group), Get_Object (Window));
    end Remove_Window;
+
+   ---------------------
+   -- Set_Application --
+   ---------------------
+
+   procedure Set_Application
+      (Self        : not null access Gtk_Window_Record;
+       Application : access Gtk.Application.Gtk_Application_Record'Class)
+   is
+      procedure Internal
+         (Self        : System.Address;
+          Application : System.Address);
+      pragma Import (C, Internal, "gtk_window_set_application");
+   begin
+      Internal (Get_Object (Self), Get_Object_Or_Null (GObject (Application)));
+   end Set_Application;
 
    ---------------
    -- Set_Child --
@@ -1088,6 +1120,21 @@ package body Gtk.Window is
       return Internal (Get_Object (Self), State) /= 0;
    end Get_Platform_State;
 
+   ------------------
+   -- Get_Renderer --
+   ------------------
+
+   function Get_Renderer
+      (Self : not null access Gtk_Window_Record)
+       return Gsk.Renderer.Gsk_Renderer
+   is
+      function Internal (Self : System.Address) return System.Address;
+      pragma Import (C, Internal, "gtk_native_get_renderer");
+      Stub_Gsk_Renderer : Gsk.Renderer.Gsk_Renderer_Record;
+   begin
+      return Gsk.Renderer.Gsk_Renderer (Get_User_Data (Internal (Get_Object (Self)), Stub_Gsk_Renderer));
+   end Get_Renderer;
+
    -----------------
    -- Get_Surface --
    -----------------
@@ -1582,11 +1629,14 @@ package body Gtk.Window is
       pragma Unreferenced (N_Params, Params, Invocation_Hint, User_Data);
       H   : constant Cb_GObject_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
-      V   : aliased Boolean := H (Obj);
+      V   : aliased Boolean;
    begin
+      V := H (Obj);
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_GObject_Boolean;
 
    -----------------------------------
@@ -1604,11 +1654,14 @@ package body Gtk.Window is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_GObject_Boolean_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Boolean (Params, 1));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Boolean (Params, 1));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_GObject_Boolean_Boolean;
 
    ------------------------
@@ -1647,11 +1700,14 @@ package body Gtk.Window is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_Gtk_Window_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gtk_Window := Gtk_Window (Unchecked_To_Object (Params, 0));
-      V   : aliased Boolean := H (Obj);
+      V   : aliased Boolean;
    begin
+      V := H (Obj);
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_Gtk_Window_Boolean;
 
    --------------------------------------
@@ -1669,11 +1725,14 @@ package body Gtk.Window is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_Gtk_Window_Boolean_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gtk_Window := Gtk_Window (Unchecked_To_Object (Params, 0));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Boolean (Params, 1));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Boolean (Params, 1));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_Gtk_Window_Boolean_Boolean;
 
    ---------------------------

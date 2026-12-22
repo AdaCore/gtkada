@@ -21,8 +21,11 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+with Ada.Characters.Handling; use Ada.Characters.Handling;
+with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded; use Ada.Strings.Unbounded;
 
+with Glib;            use type Glib.Guint;
 with Glib.List_Store; use Glib.List_Store;
 with Glib.Object;     use Glib.Object;
 
@@ -31,25 +34,56 @@ with Demo_Items; use Demo_Items;
 --  TRANSITION: the demos that are still waiting for their bindings are
 --  listed, commented out, in main_windows.adb's own transition block.
 
+with Create_Aspect_Frame;
+with Create_Assistant;
 with Create_Box;
 with Create_Buttons;
 with Create_Check_Buttons;
 with Create_Color_Chooser;
 with Create_Column_View;
+with Create_Data_Lists;
+with Create_Settings;
 with Create_Css_Accordion;
 with Create_Custom_Widget;
 with Create_Dialog;
+with Create_Drag_And_Drop;
 with Create_Drawing_Area;
 with Create_Entry;
+with Create_File_Chooser;
+with Create_Font_Chooser;
+with Create_Flow_Box;
+with Create_Fixed;
+with Create_Fixed_Layout;
+with Create_Constraints;
 with Create_Frame;
+with Create_Gestures;
+with Create_GL;
+with Create_Header_Bar;
+with Create_Info_Bar;
+with Create_Overlay;
 with Create_Label;
+with Create_Level_Bar;
 with Create_Link_Buttons;
+with Create_List_Box_Complex;
+with Create_List_Box_Controls;
 with Create_List_Store;
 with Create_Menu;
 with Create_Paned;
+with Create_Password_Entry;
+with Create_Print;
+with Create_Progress;
+with Create_Paths;
+with Create_Pixbuf;
 with Create_Reparent;
+with Create_Read_More;
+with Create_Revealer;
+with Create_Range;
+with Create_Scale;
 with Create_Scrolled;
+with Create_Shortcuts;
+with Create_Size_Groups;
 with Create_Spin;
+with Create_Spinners;
 with Create_Stack;
 with Create_Stack_Sidebar;
 with Create_Test_Timeout;
@@ -59,6 +93,7 @@ with Create_Tooltips;
 with Create_Tree_Filter;
 with Create_Tree_View;
 with Create_Slice_List_Model;
+with Create_Unicode_Entry;
 
 package body Demo_Registry is
 
@@ -75,6 +110,54 @@ package body Demo_Registry is
 
    Demos : constant array (Positive range <>) of Demo_Info :=
      (To_Demo
+        ("Constraints/Simple Constraints", Create_Constraints.Run_Simple'Access,
+         Create_Constraints.Help_Simple'Access),
+      To_Demo
+        ("Constraints/Interactive", Create_Constraints.Run_Interactive'Access,
+         Create_Constraints.Help_Interactive'Access),
+      To_Demo
+        ("Constraints/VFL", Create_Constraints.Run_VFL'Access,
+         Create_Constraints.Help_VFL'Access),
+      To_Demo
+        ("Constraints/Builder", Create_Constraints.Run_Builder'Access,
+         Create_Constraints.Help_Builder'Access),
+      To_Demo
+        ("Printing/Printing", Create_Print.Run'Access, Create_Print.Help'Access),
+      To_Demo
+        ("Path/Fill and Stroke", Create_Paths.Run_Fill_And_Stroke'Access,
+         Create_Paths.Help_Fill_And_Stroke'Access),
+      To_Demo
+        ("Path/Maze", Create_Paths.Run_Maze'Access,
+         Create_Paths.Help_Maze'Access),
+      To_Demo
+        ("Path/Spinner", Create_Paths.Run_Spinner'Access,
+         Create_Paths.Help_Spinner'Access),
+      To_Demo
+        ("Path/Sweep", Create_Paths.Run_Sweep'Access,
+         Create_Paths.Help_Sweep'Access),
+      To_Demo
+        ("Path/Text", Create_Paths.Run_Text'Access,
+         Create_Paths.Help_Text'Access),
+      To_Demo
+        ("Path/Walk", Create_Paths.Run_Walk'Access,
+         Create_Paths.Help_Walk'Access),
+      To_Demo
+        ("Path/Path Explorer", Create_Paths.Run_Explorer'Access,
+         Create_Paths.Help_Explorer'Access),
+      To_Demo
+        ("Assistant", Create_Assistant.Run'Access, Create_Assistant.Help'Access),
+      To_Demo
+        ("Lists/Application launcher", Create_Data_Lists.Run_Applications'Access,
+         Create_Data_Lists.Help_Applications'Access),
+      To_Demo
+        ("Lists/File browser", Create_Data_Lists.Run_Files'Access,
+         Create_Data_Lists.Help_Files'Access),
+      To_Demo
+        ("Lists/Settings", Create_Settings.Run'Access, Create_Settings.Help'Access),
+      To_Demo
+        ("Lists/Alternative Settings", Create_Settings.Run_Alternative'Access,
+         Create_Settings.Help'Access),
+      To_Demo
         ("Buttons/Buttons",
          Create_Buttons.Run'Access,
          Create_Buttons.Help'Access),
@@ -93,9 +176,15 @@ package body Demo_Registry is
       To_Demo
         ("Dialogs", Create_Dialog.Run'Access, Create_Dialog.Help'Access),
       To_Demo
+        ("Drag and Drop",
+         Create_Drag_And_Drop.Run'Access,
+         Create_Drag_And_Drop.Help'Access),
+      To_Demo
         ("Drawing Area",
          Create_Drawing_Area.Run'Access,
          Create_Drawing_Area.Help'Access),
+      To_Demo
+        ("Gestures", Create_Gestures.Run'Access, Create_Gestures.Help'Access),
       To_Demo
         ("GtkAda/Column View",
          Create_Column_View.Run'Access,
@@ -108,6 +197,14 @@ package body Demo_Registry is
         ("GtkAda/Entry", Create_Entry.Run'Access, Create_Entry.Help'Access),
       To_Demo
         ("GtkAda/Labels", Create_Label.Run'Access, Create_Label.Help'Access),
+      To_Demo
+        ("GtkAda/Level Bars",
+         Create_Level_Bar.Run'Access,
+         Create_Level_Bar.Help'Access),
+      To_Demo
+        ("GtkAda/Progress Bars",
+         Create_Progress.Run'Access,
+         Create_Progress.Help'Access),
       To_Demo
         ("GtkAda/Menus", Create_Menu.Run'Access, Create_Menu.Help'Access),
       To_Demo
@@ -123,21 +220,86 @@ package body Demo_Registry is
          Create_Tooltips.Run'Access,
          Create_Tooltips.Help'Access),
       To_Demo
+        ("Flow Box", Create_Flow_Box.Run'Access, Create_Flow_Box.Help'Access),
+      To_Demo
+        ("Images/Pixbuf", Create_Pixbuf.Run'Access, Create_Pixbuf.Help'Access),
+      To_Demo
+        ("OpenGL Area", Create_GL.Run'Access, Create_GL.Help'Access),
+      To_Demo
+        ("Overlay", Create_Overlay.Run'Access, Create_Overlay.Help'Access),
+      To_Demo
+        ("Header Bar",
+         Create_Header_Bar.Run'Access,
+         Create_Header_Bar.Help'Access),
+      To_Demo
+        ("Info Bars", Create_Info_Bar.Run'Access, Create_Info_Bar.Help'Access),
+      To_Demo
+        ("Layout/Aspect Frame",
+         Create_Aspect_Frame.Run'Access,
+         Create_Aspect_Frame.Help'Access),
+      To_Demo
         ("Layout/Boxes", Create_Box.Run'Access, Create_Box.Help'Access),
       To_Demo
         ("Layout/Frames", Create_Frame.Run'Access, Create_Frame.Help'Access),
+      To_Demo
+        ("Layout/Fixed", Create_Fixed.Run'Access, Create_Fixed.Help'Access),
+      To_Demo
+        ("Fixed Layout/Cube", Create_Fixed_Layout.Run_Cube'Access,
+         Create_Fixed_Layout.Help_Cube'Access),
+      To_Demo
+        ("Fixed Layout/Transformations",
+         Create_Fixed_Layout.Run_Transformations'Access,
+         Create_Fixed_Layout.Help_Transformations'Access),
       To_Demo
         ("Layout/Scrolled Window",
          Create_Scrolled.Run'Access,
          Create_Scrolled.Help'Access),
       To_Demo
+        ("List Box/Complex",
+         Create_List_Box_Complex.Run'Access,
+         Create_List_Box_Complex.Help'Access),
+      To_Demo
+        ("List Box/Controls",
+         Create_List_Box_Controls.Run'Access,
+         Create_List_Box_Controls.Help'Access),
+      To_Demo
         ("Paned Widgets", Create_Paned.Run'Access, Create_Paned.Help'Access),
       To_Demo
-        ("Pickers and Launchers",
+        ("Pickers and Launchers/Colours",
          Create_Color_Chooser.Run'Access,
          Create_Color_Chooser.Help'Access),
       To_Demo
+        ("Pickers and Launchers/Files and URIs",
+         Create_File_Chooser.Run_Button'Access,
+         Create_File_Chooser.Help_Button'Access),
+      To_Demo
+        ("Pickers and Launchers/Fonts",
+         Create_Font_Chooser.Run'Access,
+         Create_Font_Chooser.Help'Access),
+      To_Demo
+        ("Shortcuts",
+         Create_Shortcuts.Run'Access,
+         Create_Shortcuts.Help'Access),
+      To_Demo
+        ("Read More",
+         Create_Read_More.Run'Access,
+         Create_Read_More.Help'Access),
+      To_Demo
+        ("Revealer",
+         Create_Revealer.Run'Access,
+         Create_Revealer.Help'Access),
+      To_Demo
+        ("Range", Create_Range.Run'Access, Create_Range.Help'Access),
+      To_Demo
+        ("Scales", Create_Scale.Run'Access, Create_Scale.Help'Access),
+      To_Demo
+        ("Size Groups",
+         Create_Size_Groups.Run'Access,
+         Create_Size_Groups.Help'Access),
+      To_Demo
         ("Spin Buttons", Create_Spin.Run'Access, Create_Spin.Help'Access),
+      To_Demo
+        ("Spinners", Create_Spinners.Run'Access, Create_Spinners.Help'Access),
       To_Demo ("Stack", Create_Stack.Run'Access, Create_Stack.Help'Access),
       To_Demo
         ("Stack Sidebar",
@@ -166,7 +328,16 @@ package body Demo_Registry is
       To_Demo
         ("Tree View/Slice List Model",
          Create_Slice_List_Model.Run'Access,
-         Create_Slice_List_Model.Help'Access));
+         Create_Slice_List_Model.Help'Access),
+      To_Demo
+        ("Entry/Password Entry",
+         Create_Password_Entry.Run'Access,
+         Create_Password_Entry.Help'Access),
+      To_Demo
+        ("Entry/Unicode",
+         Create_Unicode_Entry.Run'Access,
+         Create_Unicode_Entry.Help'Access)
+     );
    --  The set of demos exposed in the selector, named after gtk4-demo's own
    --  taxonomy. A name with no "/" is a demo that upstream leaves
    --  uncategorised, and which therefore sits at the top level of the tree.
@@ -189,6 +360,9 @@ package body Demo_Registry is
    Last_Root : Natural := 0;
 
    Root : Glist_Store := null;
+
+   Leaves : array (Demos'Range) of Demo_Item;
+   --  Own the leaves while filtering temporarily removes them from stores.
 
    Built : Boolean := False;
 
@@ -324,6 +498,9 @@ package body Demo_Registry is
          --  Append takes its own reference; the one held here is never given
          --  back, the registry living as long as the process does.
          Root.Append (Roots (I).Item);
+         if Roots (I).Demo /= 0 then
+            Leaves (Roots (I).Demo) := Roots (I).Item;
+         end if;
       end loop;
 
       for I in Demos'Range loop
@@ -337,6 +514,7 @@ package body Demo_Registry is
                Index := Find_Root (Category);
                Gtk_New
                  (Leaf, Title_Part (Path), Demos (I).Run, Demos (I).Help);
+               Leaves (I) := Leaf;
                if Index /= 0 and then Roots (Index).Children /= null then
                   Roots (Index).Children.Append (Leaf);
                end if;
@@ -346,12 +524,58 @@ package body Demo_Registry is
    end Build;
 
    ----------------
+   -- Set_Search --
+   ----------------
+
+   procedure Set_Search (Pattern : String) is
+      Query : constant String := To_Lower (Pattern);
+   begin
+      Build;
+      --  Detach categories first: the tree then rebuilds expanded rows from
+      --  the filtered children, including when a previously empty category
+      --  comes back. The registry owns every item throughout this update.
+      Root.Remove_All;
+      for R in 1 .. Last_Root loop
+         if Roots (R).Children /= null then
+            Roots (R).Children.Remove_All;
+         end if;
+
+         for I in Demos'Range loop
+            declare
+               Path : constant String := To_String (Demos (I).Path);
+            begin
+               if Query = "" or else
+                 Ada.Strings.Fixed.Index (To_Lower (Path), Query) /= 0
+               then
+                  if Roots (R).Children /= null
+                    and then Category_Part (Path) = Roots (R).Name
+                  then
+                     Roots (R).Children.Append (Leaves (I));
+                  end if;
+               end if;
+            end;
+         end loop;
+
+         if Roots (R).Children /= null then
+            if Roots (R).Children.Get_N_Items /= 0 then
+               Root.Append (Roots (R).Item);
+            end if;
+         elsif Query = "" or else Ada.Strings.Fixed.Index
+           (To_Lower (To_String (Roots (R).Name)), Query) /= 0
+         then
+            Root.Append (Roots (R).Item);
+         end if;
+      end loop;
+   end Set_Search;
+
+   ----------------
    -- Root_Model --
    ----------------
 
    function Root_Model return Glib.List_Model.Glist_Model is
    begin
       Build;
+      Ref (Root);
       return +Root;
    end Root_Model;
 

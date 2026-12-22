@@ -110,7 +110,7 @@ package body Gtk.About_Dialog is
          (Self : System.Address) return chars_ptr_array_access;
       pragma Import (C, Internal, "gtk_about_dialog_get_artists");
    begin
-      return To_String_List (Internal (Get_Object (Self)).all);
+      return To_String_List (Internal (Get_Object (Self)));
    end Get_Artists;
 
    -----------------
@@ -125,7 +125,7 @@ package body Gtk.About_Dialog is
          (Self : System.Address) return chars_ptr_array_access;
       pragma Import (C, Internal, "gtk_about_dialog_get_authors");
    begin
-      return To_String_List (Internal (Get_Object (Self)).all);
+      return To_String_List (Internal (Get_Object (Self)));
    end Get_Authors;
 
    ------------------
@@ -168,7 +168,7 @@ package body Gtk.About_Dialog is
          (Self : System.Address) return chars_ptr_array_access;
       pragma Import (C, Internal, "gtk_about_dialog_get_documenters");
    begin
-      return To_String_List (Internal (Get_Object (Self)).all);
+      return To_String_List (Internal (Get_Object (Self)));
    end Get_Documenters;
 
    -----------------
@@ -828,6 +828,21 @@ package body Gtk.About_Dialog is
       return Internal (Get_Object (Self), State) /= 0;
    end Get_Platform_State;
 
+   ------------------
+   -- Get_Renderer --
+   ------------------
+
+   function Get_Renderer
+      (Self : not null access Gtk_About_Dialog_Record)
+       return Gsk.Renderer.Gsk_Renderer
+   is
+      function Internal (Self : System.Address) return System.Address;
+      pragma Import (C, Internal, "gtk_native_get_renderer");
+      Stub_Gsk_Renderer : Gsk.Renderer.Gsk_Renderer_Record;
+   begin
+      return Gsk.Renderer.Gsk_Renderer (Get_User_Data (Internal (Get_Object (Self)), Stub_Gsk_Renderer));
+   end Get_Renderer;
+
    -----------------
    -- Get_Surface --
    -----------------
@@ -1091,11 +1106,14 @@ package body Gtk.About_Dialog is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_GObject_UTF8_String_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
-      V   : aliased Boolean := H (Obj, Unchecked_To_UTF8_String (Params, 1));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_UTF8_String (Params, 1));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_GObject_UTF8_String_Boolean;
 
    ------------------------------------------------
@@ -1113,11 +1131,14 @@ package body Gtk.About_Dialog is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_Gtk_About_Dialog_UTF8_String_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gtk_About_Dialog := Gtk_About_Dialog (Unchecked_To_Object (Params, 0));
-      V   : aliased Boolean := H (Obj, Unchecked_To_UTF8_String (Params, 1));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_UTF8_String (Params, 1));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_Gtk_About_Dialog_UTF8_String_Boolean;
 
    ----------------------

@@ -314,6 +314,7 @@ package Gtk.List_Store is
    --  Removes the given row from the list store. After being removed, Iter is
    --  set to be the next valid row, or invalidated if it pointed to the last
    --  row in List_Store.
+   --  When no next row exists, Iter is set to Gtk.Tree_Model.Null_Iter.
    --  Deprecated since 4.10, 1
    --  @param Iter A valid `GtkTreeIter`
 
@@ -368,7 +369,7 @@ package Gtk.List_Store is
 
    procedure Foreach
       (Tree_Model : not null access Gtk_List_Store_Record;
-       Func       : Gtk_Tree_Model_Foreach_Func);
+       Func       : not null Gtk_Tree_Model_Foreach_Func);
    pragma Obsolescent (Foreach);
    --  Calls Func on each node in model in a depth-first fashion.
    --  If Func returns True, then the tree ceases to be walked, and
@@ -396,7 +397,7 @@ package Gtk.List_Store is
 
       procedure Foreach
          (Tree_Model : not null access Gtk.List_Store.Gtk_List_Store_Record'Class;
-          Func       : Gtk_Tree_Model_Foreach_Func;
+          Func       : not null Gtk_Tree_Model_Foreach_Func;
           User_Data  : User_Data_Type);
       pragma Obsolescent (Foreach);
       --  Calls Func on each node in model in a depth-first fashion.

@@ -26,6 +26,7 @@ pragma Warnings (Off, "*is already use-visible*");
 with Ada.Unchecked_Conversion;
 with Glib.Error;
 with Glib.Type_Conversion_Hooks; use Glib.Type_Conversion_Hooks;
+with Gtkada.Bindings;            use Gtkada.Bindings;
 
 use type Glib.Error.GError;
 
@@ -148,6 +149,7 @@ package body Glib.Input_Stream is
       Stub_GObject : Glib.Object.GObject_Record;
    begin
       Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+   exception when E : others => Process_Exception (E);
    end Internal_Gasync_Ready_Callback;
 
    package Type_Conversion_Ginput_Stream is new Glib.Type_Conversion_Hooks.Hook_Registrator
@@ -354,15 +356,14 @@ package body Glib.Input_Stream is
           Acc_Error   : access Glib.Error.GError) return System.Address;
       pragma Import (C, Internal, "g_input_stream_read_bytes");
       Acc_Error  : aliased Glib.Error.GError;
-      Return_Obj : Glib.Bytes.Gbytes := Null_Gbytes;
       Tmp_Return : System.Address;
    begin
       Tmp_Return := Internal (Get_Object (Self), Count, Get_Object_Or_Null (GObject (Cancellable)), Acc_Error'Access);
       Error := Acc_Error;
-      if Error = null then
-         Return_Obj := From_Object (Tmp_Return);
-      end if;
-      return Return_Obj;
+      return
+        (if Error = null
+         then From_Object (Tmp_Return)
+         else Null_Gbytes);
    end Read_Bytes;
 
    ----------------------
@@ -399,15 +400,14 @@ package body Glib.Input_Stream is
           Acc_Error : access Glib.Error.GError) return System.Address;
       pragma Import (C, Internal, "g_input_stream_read_bytes_finish");
       Acc_Error  : aliased Glib.Error.GError;
-      Return_Obj : Glib.Bytes.Gbytes := Null_Gbytes;
       Tmp_Return : System.Address;
    begin
       Tmp_Return := Internal (Get_Object (Self), Result, Acc_Error'Access);
       Error := Acc_Error;
-      if Error = null then
-         Return_Obj := From_Object (Tmp_Return);
-      end if;
-      return Return_Obj;
+      return
+        (if Error = null
+         then From_Object (Tmp_Return)
+         else Null_Gbytes);
    end Read_Bytes_Finish;
 
    -----------------

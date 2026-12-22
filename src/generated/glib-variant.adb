@@ -164,6 +164,25 @@ package body Glib.Variant is
       Self.Set_Object (Internal (Value));
    end G_New_Double;
 
+   ----------------------
+   -- G_New_From_Bytes --
+   ----------------------
+
+   procedure G_New_From_Bytes
+      (Self     : out Gvariant;
+       The_Type : Gvariant_Type;
+       Bytes    : Glib.Bytes.Gbytes;
+       Trusted  : Boolean)
+   is
+      function Internal
+         (The_Type : Gvariant_Type;
+          Bytes    : System.Address;
+          Trusted  : Glib.Gboolean) return System.Address;
+      pragma Import (C, Internal, "g_variant_new_from_bytes");
+   begin
+      Self.Set_Object (Internal (The_Type, Get_Object (Bytes), Boolean'Pos (Trusted)));
+   end G_New_From_Bytes;
+
    ------------------
    -- G_New_Handle --
    ------------------
@@ -310,11 +329,8 @@ package body Glib.Variant is
          (String : Gtkada.Types.Chars_Ptr) return System.Address;
       pragma Import (C, Internal, "g_variant_new_take_string");
       Tmp_String : Gtkada.Types.Chars_Ptr := New_String (String);
-      Tmp_Return : System.Address;
    begin
-      Tmp_Return := Internal (Tmp_String);
-      Self.Set_Object (Tmp_Return);
-      Free (Tmp_String);
+      Self.Set_Object (Internal (Tmp_String));
    end G_New_Take_String;
 
    ------------------
@@ -412,9 +428,9 @@ package body Glib.Variant is
          (Strv   : Gtkada.Types.chars_ptr_array;
           Length : Gssize) return System.Address;
       pragma Import (C, Internal, "g_variant_new_bytestring_array");
+      Self       : Gvariant;
       Tmp_Strv   : Gtkada.Types.chars_ptr_array := From_String_List (Strv);
       Tmp_Return : System.Address;
-      Self       : Gvariant;
    begin
       Tmp_Return := Internal (Tmp_Strv, Length);
       Self.Set_Object (Tmp_Return);
@@ -452,6 +468,26 @@ package body Glib.Variant is
       Self.Set_Object (Internal (Value));
       return Self;
    end Gvariant_New_Double;
+
+   -----------------------------
+   -- Gvariant_New_From_Bytes --
+   -----------------------------
+
+   function Gvariant_New_From_Bytes
+      (The_Type : Gvariant_Type;
+       Bytes    : Glib.Bytes.Gbytes;
+       Trusted  : Boolean) return Gvariant
+   is
+      function Internal
+         (The_Type : Gvariant_Type;
+          Bytes    : System.Address;
+          Trusted  : Glib.Gboolean) return System.Address;
+      pragma Import (C, Internal, "g_variant_new_from_bytes");
+      Self : Gvariant;
+   begin
+      Self.Set_Object (Internal (The_Type, Get_Object (Bytes), Boolean'Pos (Trusted)));
+      return Self;
+   end Gvariant_New_From_Bytes;
 
    -------------------------
    -- Gvariant_New_Handle --
@@ -515,9 +551,9 @@ package body Glib.Variant is
       function Internal
          (Object_Path : Gtkada.Types.Chars_Ptr) return System.Address;
       pragma Import (C, Internal, "g_variant_new_object_path");
+      Self            : Gvariant;
       Tmp_Object_Path : Gtkada.Types.Chars_Ptr := New_String (Object_Path);
       Tmp_Return      : System.Address;
-      Self            : Gvariant;
    begin
       Tmp_Return := Internal (Tmp_Object_Path);
       Self.Set_Object (Tmp_Return);
@@ -537,9 +573,9 @@ package body Glib.Variant is
          (Strv   : Gtkada.Types.chars_ptr_array;
           Length : Gssize) return System.Address;
       pragma Import (C, Internal, "g_variant_new_objv");
+      Self       : Gvariant;
       Tmp_Strv   : Gtkada.Types.chars_ptr_array := From_String_List (Strv);
       Tmp_Return : System.Address;
-      Self       : Gvariant;
    begin
       Tmp_Return := Internal (Tmp_Strv, Length);
       Self.Set_Object (Tmp_Return);
@@ -555,9 +591,9 @@ package body Glib.Variant is
       function Internal
          (Signature : Gtkada.Types.Chars_Ptr) return System.Address;
       pragma Import (C, Internal, "g_variant_new_signature");
+      Self          : Gvariant;
       Tmp_Signature : Gtkada.Types.Chars_Ptr := New_String (Signature);
       Tmp_Return    : System.Address;
-      Self          : Gvariant;
    begin
       Tmp_Return := Internal (Tmp_Signature);
       Self.Set_Object (Tmp_Return);
@@ -573,9 +609,9 @@ package body Glib.Variant is
       function Internal
          (String : Gtkada.Types.Chars_Ptr) return System.Address;
       pragma Import (C, Internal, "g_variant_new_string");
+      Self       : Gvariant;
       Tmp_String : Gtkada.Types.Chars_Ptr := New_String (String);
       Tmp_Return : System.Address;
-      Self       : Gvariant;
    begin
       Tmp_Return := Internal (Tmp_String);
       Self.Set_Object (Tmp_Return);
@@ -595,9 +631,9 @@ package body Glib.Variant is
          (Strv   : Gtkada.Types.chars_ptr_array;
           Length : Gssize) return System.Address;
       pragma Import (C, Internal, "g_variant_new_strv");
+      Self       : Gvariant;
       Tmp_Strv   : Gtkada.Types.chars_ptr_array := From_String_List (Strv);
       Tmp_Return : System.Address;
-      Self       : Gvariant;
    begin
       Tmp_Return := Internal (Tmp_Strv, Length);
       Self.Set_Object (Tmp_Return);
@@ -613,13 +649,10 @@ package body Glib.Variant is
       function Internal
          (String : Gtkada.Types.Chars_Ptr) return System.Address;
       pragma Import (C, Internal, "g_variant_new_take_string");
-      Tmp_String : Gtkada.Types.Chars_Ptr := New_String (String);
-      Tmp_Return : System.Address;
       Self       : Gvariant;
+      Tmp_String : Gtkada.Types.Chars_Ptr := New_String (String);
    begin
-      Tmp_Return := Internal (Tmp_String);
-      Self.Set_Object (Tmp_Return);
-      Free (Tmp_String);
+      Self.Set_Object (Internal (Tmp_String));
       return Self;
    end Gvariant_New_Take_String;
 
@@ -685,9 +718,9 @@ package body Glib.Variant is
       function Internal
          (Type_String : Gtkada.Types.Chars_Ptr) return Gvariant_Type;
       pragma Import (C, Internal, "g_variant_type_new");
+      Self            : Gvariant_Type;
       Tmp_Type_String : Gtkada.Types.Chars_Ptr := New_String (Type_String);
       Tmp_Return      : Gvariant_Type;
-      Self            : Gvariant_Type;
    begin
       Tmp_Return := Internal (Tmp_Type_String);
       Self := Tmp_Return;
@@ -867,7 +900,7 @@ package body Glib.Variant is
           Length : access Gsize) return chars_ptr_array_access;
       pragma Import (C, Internal, "g_variant_get_bytestring_array");
    begin
-      return To_String_List_And_Free (Internal (Get_Object (Self), Length));
+      return To_String_List_And_Free (Internal (Get_Object (Self), Length), Free_Elements => False);
    end Get_Bytestring_Array;
 
    ---------------------
@@ -882,6 +915,17 @@ package body Glib.Variant is
    begin
       return From_Object (Internal (Get_Object (Self), Index));
    end Get_Child_Value;
+
+   -----------------------
+   -- Get_Data_As_Bytes --
+   -----------------------
+
+   function Get_Data_As_Bytes (Self : Gvariant) return Glib.Bytes.Gbytes is
+      function Internal (Self : System.Address) return System.Address;
+      pragma Import (C, Internal, "g_variant_get_data_as_bytes");
+   begin
+      return From_Object (Internal (Get_Object (Self)));
+   end Get_Data_As_Bytes;
 
    ----------------
    -- Get_Double --
@@ -973,7 +1017,7 @@ package body Glib.Variant is
           Length : access Gsize) return chars_ptr_array_access;
       pragma Import (C, Internal, "g_variant_get_objv");
    begin
-      return To_String_List_And_Free (Internal (Get_Object (Self), Length));
+      return To_String_List_And_Free (Internal (Get_Object (Self), Length), Free_Elements => False);
    end Get_Objv;
 
    --------------
@@ -1016,7 +1060,7 @@ package body Glib.Variant is
           Length : access Gsize) return chars_ptr_array_access;
       pragma Import (C, Internal, "g_variant_get_strv");
    begin
-      return To_String_List_And_Free (Internal (Get_Object (Self), Length));
+      return To_String_List_And_Free (Internal (Get_Object (Self), Length), Free_Elements => False);
    end Get_Strv;
 
    --------------
@@ -1469,7 +1513,6 @@ package body Glib.Variant is
           Acc_Error : access Glib.Error.GError) return System.Address;
       pragma Import (C, Internal, "g_variant_parse");
       Acc_Error  : aliased Glib.Error.GError;
-      Return_Obj : Gvariant := Null_Gvariant;
       Tmp_Text   : Gtkada.Types.Chars_Ptr := New_String (Text);
       Tmp_Limit  : Gtkada.Types.Chars_Ptr;
       Tmp_Endptr : Gtkada.Types.chars_ptr_array := From_String_List (Endptr);
@@ -1484,10 +1527,10 @@ package body Glib.Variant is
       Gtkada.Types.Free (Tmp_Endptr);
       Free (Tmp_Limit);
       Free (Tmp_Text);
-      if Error = null then
-         Return_Obj := From_Object (Tmp_Return);
-      end if;
-      return Return_Obj;
+      return
+        (if Error = null
+         then From_Object (Tmp_Return)
+         else Null_Gvariant);
    end Parse;
 
    -------------------------------

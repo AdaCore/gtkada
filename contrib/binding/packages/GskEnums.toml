@@ -1,0 +1,49 @@
+# ============================================================
+#   GskEnums
+# ============================================================
+
+[[enum]]
+ctype = "GskTransformCategory"
+
+[[enum]]
+ctype = "GskFillRule"
+
+[[enum]]
+ctype = "GskLineCap"
+
+[[enum]]
+ctype = "GskLineJoin"
+
+[[enum]]
+ctype = "GskPathDirection"
+
+[[enum]]
+ctype = "GskPathOperation"
+
+[[enum]]
+ctype = "GskPathForeachFlags"
+
+[[enum]]
+ctype = "GskBlendMode"
+
+[[enum]]
+ctype = "GskRenderNodeType"
+
+[[enum]]
+ctype = "GskMaskMode"
+
+[[enum]]
+ctype = "GskPorterDuff"
+
+[[enum]]
+ctype = "GskIsolation"
+asbitfield = true
+
+[[enum]]
+ctype = "GskScalingFilter"
+
+[[enum]]
+ctype = "GskGLUniformType"
+
+[[enum]]
+ctype = "GskScalingFilter"

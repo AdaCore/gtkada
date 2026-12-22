@@ -24,6 +24,7 @@
 pragma Style_Checks (Off);
 pragma Warnings (Off, "*is already use-visible*");
 with Ada.Unchecked_Conversion;
+with Glib.Application;         use Glib.Application;
 with Glib.Object;
 
 package body Glib.Option is
@@ -147,7 +148,7 @@ package body Glib.Option is
       (Self           : System.Address;
        Func           : System.Address;
        Data           : System.Address;
-       Destroy_Notify : Glib.G_Destroy_Notify_Address);
+       Destroy_Notify : System.Address);
    pragma Import (C, C_G_Option_Context_Set_Translate_Func, "g_option_context_set_translate_func");
    --  Sets the function which is used to translate the contexts user-visible
    --  strings, for `--help` output. If Func is null, strings are not
@@ -296,10 +297,10 @@ package body Glib.Option is
    --------------------
 
    function Get_Main_Group (Self : Goption_Context) return GOption_Group is
-      function Internal (Self : System.Address) return access GOption_Group;
+      function Internal (Self : System.Address) return GOption_Group;
       pragma Import (C, Internal, "g_option_context_get_main_group");
    begin
-      return Internal (Get_Object (Self)).all;
+      return Internal (Get_Object (Self));
    end Get_Main_Group;
 
    ----------------------
@@ -433,15 +434,14 @@ package body Glib.Option is
    ------------------------
 
    procedure Set_Translate_Func
-      (Self           : Goption_Context;
-       Func           : Gtranslate_Func;
-       Destroy_Notify : Glib.G_Destroy_Notify_Address)
+      (Self : Goption_Context;
+       Func : Gtranslate_Func)
    is
    begin
       if Func = null then
-         C_G_Option_Context_Set_Translate_Func (Get_Object (Self), System.Null_Address, System.Null_Address, Destroy_Notify);
+         C_G_Option_Context_Set_Translate_Func (Get_Object (Self), System.Null_Address, System.Null_Address, System.Null_Address);
       else
-         C_G_Option_Context_Set_Translate_Func (Get_Object (Self), Internal_Gtranslate_Func'Address, To_Address (Func), Destroy_Notify);
+         C_G_Option_Context_Set_Translate_Func (Get_Object (Self), Internal_Gtranslate_Func'Address, To_Address (Func), System.Null_Address);
       end if;
    end Set_Translate_Func;
 
@@ -486,18 +486,17 @@ package body Glib.Option is
       ------------------------
 
       procedure Set_Translate_Func
-         (Self           : Glib.Option.Goption_Context;
-          Func           : Gtranslate_Func;
-          Data           : User_Data_Type;
-          Destroy_Notify : Glib.G_Destroy_Notify_Address)
+         (Self : Glib.Option.Goption_Context;
+          Func : Gtranslate_Func;
+          Data : User_Data_Type)
       is
          D : System.Address;
       begin
          if Func = null then
-            C_G_Option_Context_Set_Translate_Func (Get_Object (Self), System.Null_Address, System.Null_Address, Destroy_Notify);
+            C_G_Option_Context_Set_Translate_Func (Get_Object (Self), System.Null_Address, System.Null_Address, Users.Free_Data'Address);
          else
             D := Users.Build (To_Address (Func), Data);
-            C_G_Option_Context_Set_Translate_Func (Get_Object (Self), Internal_Cb'Address, D, Destroy_Notify);
+            C_G_Option_Context_Set_Translate_Func (Get_Object (Self), Internal_Cb'Address, D, Users.Free_Data'Address);
          end if;
       end Set_Translate_Func;
 
@@ -567,6 +566,42 @@ package body Glib.Option is
       Tmp_Return := Internal (Tmp_Parameter_String);
       Free (Tmp_Parameter_String);
       return From_Object (Tmp_Return);
+   end G_New;
+
+   -----------
+   -- G_New --
+   -----------
+
+   function G_New
+      (Name             : UTF8_String := "";
+       Description      : UTF8_String;
+       Help_Description : UTF8_String;
+       User_Data        : System.Address := System.Null_Address;
+       Destroy          : Glib.G_Destroy_Notify_Address := null)
+       return GOption_Group
+   is
+      function Internal
+         (Name             : Gtkada.Types.Chars_Ptr;
+          Description      : Gtkada.Types.Chars_Ptr;
+          Help_Description : Gtkada.Types.Chars_Ptr;
+          User_Data        : System.Address;
+          Destroy          : Glib.G_Destroy_Notify_Address)
+          return GOption_Group;
+      pragma Import (C, Internal, "g_option_group_new");
+      Tmp_Name             : Gtkada.Types.Chars_Ptr;
+      Tmp_Description      : Gtkada.Types.Chars_Ptr := New_String (Description);
+      Tmp_Help_Description : Gtkada.Types.Chars_Ptr := New_String (Help_Description);
+      Tmp_Return           : GOption_Group;
+   begin
+      Tmp_Name :=
+        (if Name = ""
+         then Gtkada.Types.Null_Ptr
+         else New_String (Name));
+      Tmp_Return := Internal (Tmp_Name, Tmp_Description, Tmp_Help_Description, User_Data, Destroy);
+      Free (Tmp_Help_Description);
+      Free (Tmp_Description);
+      Free (Tmp_Name);
+      return Tmp_Return;
    end G_New;
 
 end Glib.Option;
