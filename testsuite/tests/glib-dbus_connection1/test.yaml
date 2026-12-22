@@ -1,0 +1,4 @@
+# Focused tests for Glib.GDBus_Connection.
+title: "GDBus_Connection"
+control:
+    - ['SKIP', 'env.build.os.name != "linux"']

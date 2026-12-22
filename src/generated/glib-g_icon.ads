@@ -21,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the G_Icon class
 
 pragma Warnings (Off, "*is already use-visible*");
 

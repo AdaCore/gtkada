@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 """
 Various formatting classes for Ada code
@@ -121,6 +121,11 @@ class CodeCall(
             result += "".join(self.freecall)
         return result
 
+default_values={
+    "System.Address":         "System.Null_Address",
+    "Gtkada.Types.Chars_Ptr": "Gtkada.Types.Null_Ptr",
+    "Guint":                  "0",
+}
 
 class CType(object):
     """Describes the types in the various cases where they can be used.
@@ -200,9 +205,9 @@ class CType(object):
         self.allow_none = False
         self.val_or_null = None
 
-        # If True, the value returned from C must be freed by the caller
+        # GIR ownership kind: none, container (elements remain borrowed), full.
 
-        self.transfer_ownership = False
+        self.transfer_ownership = "none"
 
     def set_ada_name(self, ada: str):
         self.ada = ada  # Fully qualified Ada type
@@ -332,11 +337,7 @@ class CType(object):
                     aliased=True,
                     # C need not write the temporary at all, for instance when
                     # the function returns False. Never convert a stale value.
-                    default=(
-                        "System.Null_Address"
-                        if returns.out_c_type == "System.Address"
-                        else ""
-                    ),
+                    default=default_values.get(returns.out_c_type, ""),
                 ),
                 Local_Var(
                     name=acc,
@@ -536,6 +537,41 @@ class CType(object):
         return False
 
 
+class RecordFieldCustomType(CType):
+
+    def __init__(self, ada: str, property: Optional[str] = None):
+#        CType.__init__(self, ada, property)
+        self.ada = None
+        self.default_record_field_value = None
+        self.fieldtype = ada
+
+    def record_field_type(self, pkg=None) -> str:
+        return self.fieldtype
+
+    def add_with(self, pkg: Package, specs: bool = False):
+        pass
+
+
+class CBoolean(CType):
+    """C99 _Bool, distinct from GLib's int-sized gboolean."""
+
+    def __init__(self):
+        super().__init__("Boolean", "Glib.Properties.Property_Boolean")
+        self.cparam = "Interfaces.C.C_bool"
+
+    def convert_from_c(self) -> ConvertedValue:
+        return super().convert_from_c()._replace(
+            conversion="Boolean (%(var)s)",
+            out_conversion="Boolean (%(var)s)",
+        )
+
+    def convert_to_c(self) -> str:
+        return self.cparam + " (%(var)s)"
+
+    def convert_from_c_add_with(self, pkg: Package, specs: bool = False):
+        pkg.add_with("Interfaces.C", specs=specs, do_use=False)
+
+
 class Enum(CType):
 
     def __init__(self, ada: str, property: Optional[str] = None):
@@ -732,7 +768,7 @@ class Fundamental(Tagged):
     """Tagged types that map C fundamental objects"""
 
     def convert_from_c(self) -> ConvertedValue:
-        if self.transfer_ownership:
+        if self.transfer_ownership != "none":
             c = "From_Object_Full_Ownership (%(var)s)"
         else:
             c = "From_Object_None_Ownership (%(var)s)"
@@ -758,7 +794,7 @@ class UTF8(CType):
     def convert_from_c(self) -> ConvertedValue:
         conv = "Gtkada.Bindings.Value_Allowing_Null (%(var)s)"
 
-        if self.transfer_ownership:
+        if self.transfer_ownership != "none":
             conv = "Gtkada.Bindings.Value_And_Free (%(var)s)"
 
         return ConvertTuple(
@@ -792,6 +828,26 @@ class UTF8(CType):
         pkg.add_with("Gtkada.Types", specs=specs, might_be_unused=True)
 
 
+class UTF8_Output(UTF8):
+    """A char** output whose length is chosen by the C callee."""
+
+    def __init__(self):
+        super().__init__()
+        self.set_ada_name("Ada.Strings.Unbounded.Unbounded_String")
+        self.cparam = "Gtkada.Types.Chars_Ptr"
+        self.null_value = "Ada.Strings.Unbounded.Null_Unbounded_String"
+
+    def convert_from_c(self) -> ConvertedValue:
+        result = super().convert_from_c()
+        conv = "Ada.Strings.Unbounded.To_Unbounded_String (%s)" % result.conversion
+        return result._replace(conversion=conv, out_conversion=conv)
+
+    def convert_to_c(self) -> str:
+        return super().convert_to_c().replace(
+            "%(var)s", "Ada.Strings.Unbounded.To_String (%(var)s)"
+        )
+
+
 class SignalName(UTF8):
     """
     A special kind of utf8 used for signal names
@@ -821,9 +877,13 @@ class UTF8_List(CType):
         # chars_ptr_array_access, we create a temporary String_List to call the
         # Ada callback, and then need to free the temporary String_List.
 
-        conv = "To_String_List (%(var)s.all)"
+        # Pass the pointer through so the helper can map NULL to an empty
+        # list, even when the GIR omits a nullable annotation.
+        conv = "To_String_List (%(var)s)"
 
-        if self.transfer_ownership:
+        if self.transfer_ownership == "container":
+            conv = "To_String_List_And_Free (%(var)s, Free_Elements => False)"
+        elif self.transfer_ownership == "full":
             conv = "To_String_List_And_Free (%(var)s)"
 
         return ConvertTuple(
@@ -874,7 +934,7 @@ class Record(CType):
 
     def convert_from_c(self) -> ConvertedValue:
         conv = "%(var)s.all"  # convert C -> Ada,
-        if self.transfer_ownership:
+        if self.transfer_ownership != "none":
             conv = "From_Object_Free (%(var)s)"
 
         tmp_c_type = "access %s" % self.ada
@@ -955,6 +1015,10 @@ class Callback(CType):
 
     def __repr__(self) -> str:
         return "<Callback %s>" % self.ada
+
+    def as_ada_param(self, pkg: Package) -> str:
+        prefix = "" if self.allow_none else "not null "
+        return prefix + super().as_ada_param(pkg)
 
     def convert_from_c(self) -> ConvertedValue:
         # Never return such a callback to Ada (because in fact we are pointing
@@ -1058,6 +1122,9 @@ class AdaType(CType):
 
     def convert_to_c(self) -> str:
         return self.__convert
+
+    def get_default(self) -> str:
+        return default_values.get(self.cparam, "")
 
 
 class AdaTypeArray(CType):
@@ -1189,12 +1256,11 @@ class AdaNaming(object):
         cname=None,
         pkg=None,
         isArray=False,
-        allow_access=True,
         allow_none=False,
         userecord=True,
         useclass=True,
         array_fixed_size=None,
-        transfer_ownership=False,
+        transfer_ownership="none",
         const=False,
     ):
         """Build an instance of CType for the corresponding cname.
@@ -1209,9 +1275,6 @@ class AdaNaming(object):
         :param use_record: is only used for GObject types.
         :param isArray: should be true for an array of the simple type
            'name'.
-        :param allow_access: should be True if the parameter can be
-           represented as 'access Type', rather than an explicit type, in
-           the case of GObject descendants.
         :param array_fixed_size: if specified, this is the size of the
            array. The binding is different in this case, since we can't use
            a fat pointer.
@@ -1238,12 +1301,21 @@ class AdaNaming(object):
         elif name in ("array_of_Gdk.Atom",):
             t = AdaTypeArray("Gdk_Atom")
             isArray = True
+        elif name in ("array_of_Gdk.RGBA",):
+            t = AdaTypeArray("Gdk.RGBA.Gdk_RGBA")
+            isArray = True
         elif name in ("array_of_gdouble",):
             t = AdaTypeArray("gdouble")
+            isArray = True
+        elif name in ("array_of_gfloat",):
+            t = AdaTypeArray("gfloat")
             isArray = True
         elif name in ("array_of_gchar",):
             t = AdaTypeArray("gchar")
             isArray = True
+        elif name in ("array_of_gpointer",):
+            t = AdaTypeArray("Glib.GPointer")
+            isArray = True            
         elif cname == "void":
             return None
         elif name == "utf8" or cname == "gchar*" or cname == "char*":
@@ -1561,7 +1633,11 @@ def indent_code(code, indent=3, addnewlines=True) -> str:
     if addnewlines:
         # Add newlines where needed, but preserve existing blank lines
         body = re.sub(r";(?!\s*\n)", ";\n", body)
-        body = re.sub(r"(?<!and )then(?!\s*\n)", "then\n", body)
+        body = re.sub(
+            r'("[^"]*")|(?<!and )then(?!\s*\n)',
+            lambda m: m.group(1) if m.group(1) else "then\n",
+            body,
+        )
         body = re.sub(r"(?<!or )else(?!\s*\n)", "else\n", body)
         body = re.sub(r"declare", "\ndeclare", body)
         body = re.sub(r"exception when", "exception\nwhen", body)
@@ -1573,6 +1649,7 @@ def indent_code(code, indent=3, addnewlines=True) -> str:
     parent_count = 0
     result = ""
 
+    in_else = False
     for line in body.splitlines():
         if line.find("--") != -1:
             eol_comment = line[line.find("--") :].strip()
@@ -1586,11 +1663,16 @@ def indent_code(code, indent=3, addnewlines=True) -> str:
             line.startswith("end")
             or line.startswith("elsif")
             or line == "else"
-            or line.startswith("begin")
+            or line.startswith("begin") and not in_else
             or line.startswith("exception")
             or line.startswith("}")
         ):  # for C
             indent -= 3
+
+        if line == "else":
+            in_else = True
+        elif line.startswith("end if") or line.startswith("declare"):
+            in_else = False
 
         old_parent = parent_count
         parent_count = parent_count + line.count("(") - line.count(")")
@@ -1642,7 +1724,7 @@ def indent_code(code, indent=3, addnewlines=True) -> str:
 
 
 class Local_Var(object):
-    __slots__ = ["name", "type", "default", "aliased", "constant"]
+    __slots__ = ["name", "type", "default", "aliased", "constant", "address"]
 
     def __init__(
         self,
@@ -1651,12 +1733,16 @@ class Local_Var(object):
         default: str = "",
         aliased: bool = False,
         constant: bool = False,
+        address: str = "",
     ):
         self.set_type(type)
         self.name = name
         self.default = default
         self.aliased = aliased
         self.constant = constant
+        # Imported views of borrowed C storage must not be initialized or
+        # finalized by Ada. The expression supplies their address.
+        self.address = address
 
     def __repr__(self):
         return "<Local_Var name=%s type=%s>" % (self.name, self.type)
@@ -1669,6 +1755,13 @@ class Local_Var(object):
             self.type = AdaType(type)
         else:
             self.type = type
+
+    def force_default(self):
+        """Variable should have a default value, for return value for example.
+        Set default from the type if self.default is not set.
+        """
+        if self.default == "" and isinstance(self.type, AdaType):
+            self.default = self.type.get_default()
 
     def _type(self, lang: str, pkg: Package) -> str:
         """`pkg` is the package in which we insert the variable, and is used
@@ -1697,6 +1790,17 @@ class Local_Var(object):
         aliased = ""
         if self.aliased:
             aliased = "aliased "
+
+        if self.address:
+            assert not self.default
+            return "%-*s : %s%s%s with Import, Address => %s" % (
+                length,
+                self.name,
+                "constant " if self.constant else "",
+                aliased,
+                t,
+                self.address,
+            )
 
         if self.default and show_default:
             return "%-*s : %s%s%s := %s" % (
@@ -1959,6 +2063,8 @@ class Subprogram(object):
         allow_none: bool = True,
         no_spec: bool = False,
         overriding: bool = False,
+        indent: int = 3,
+        catch_exception: bool = False,
     ):
         """Create a new subprogram.
         'plist' is a list of Parameter.
@@ -1992,6 +2098,8 @@ class Subprogram(object):
         self._manual_body = None  # Written by user explicitly
         self.no_spec = no_spec
         self.overriding = overriding
+        self.indent = indent
+        self.catch_exception = catch_exception
 
         self.lang = lang  # Language for the types of parameters
 
@@ -2254,16 +2362,18 @@ class Subprogram(object):
 
         auto += local
         auto += indent + "begin\n"
-        auto += indent_code(self.code, indent=len(indent) + 3)
+        auto += indent_code(self.code, indent=len(indent) + self.indent)
 
         if self._manual_body:
             result += indent + self._manual_body % {"auto": auto}
         else:
             result += auto
 
+        if self.catch_exception:
+            result += indent + "exception when E : others => Process_Exception (E);\n"
         return result + indent + "end %s;\n" % base_name(self.name)
 
-    def call(self, in_pkg=None, extra_postcall="", values=dict(), lang=None) -> CodeCall:
+    def call(self, in_pkg=None, extra_postcall="", values=dict(), lang=None, extra_precall="") -> CodeCall:
         """A call to 'self'.
         The parameters that are passed to self are assumed to have the
         same name as in self's declaration. When 'self' is implemented
@@ -2301,7 +2411,7 @@ class Subprogram(object):
         assert lang in ("ada", "c->ada", "ada->c")
 
         tmpvars  = []
-        precall  = []
+        precall  = [extra_precall] if extra_precall else []
         params   = []
         freecall = []
         postcall = [extra_postcall] if extra_postcall else []
@@ -2460,7 +2570,7 @@ class Code(object):
     automatically formatted (and C names substituted as appropriate).
     """
 
-    def __init__(self, content: str, iscomment: bool = False, fill: bool = True):
+    def __init__(self, content: str, iscomment: bool = False, fill: bool = True, format = True):
         """:param:`fill` whether to reflow the text if this is a comment.
         :param:`add_newline` whether the block should have a leading newline
         """
@@ -2468,13 +2578,17 @@ class Code(object):
         self.iscomment = iscomment
         self.fill = fill
         self.add_newline = True
+        self.do_format = format
 
     def format(self, indent="") -> str:
         """Return the code that should be written into a package"""
         if self.iscomment:
             return format_doc(self.content, indent=indent, fill=self.fill)
         else:
-            return indent_code(self.content, indent=len(indent), addnewlines=False)
+            if self.do_format:
+                return indent_code(self.content, indent=len(indent), addnewlines=False)
+            else:
+                return self.content
 
 
 class Section(object):
@@ -2518,7 +2632,7 @@ class Section(object):
                 "".join(format_doc(comment, indent="   ", fill=fill)) + "\n"
             )
 
-    def add(self, obj, in_spec=True, add_newline=True):
+    def add(self, obj, in_spec=True, add_newline=True, format = True):
         """Add one or more objects to the section (subprogram, code,...).
         :param:`add_newline` indicates whether the object should be
         followed by a blank line. There is never a blank line between some
@@ -2528,7 +2642,7 @@ class Section(object):
         iscode = False
 
         if isinstance(obj, bytes) or isinstance(obj, str):
-            obj = Code(obj)
+            obj = Code(obj, format=format)
             iscode = True
         elif isinstance(obj, Package):
             obj.isnested = True
@@ -2698,10 +2812,17 @@ class Package(object):
     copyright_header = ""
     # Can be overridden by applications to change the copyright header
 
-    def __init__(self, name: str, doc: list[str] = [], isnested: bool = False):
+    def __init__(
+        self,
+        name: str,
+        doc: list[str] = [],
+        isnested: bool = False,
+        original_name: str = "",
+    ):
         """'doc' is a list of strings, where each string is a paragraph"""
         self.name = name
         self.doc = doc
+        self.original_name = original_name
 
         self.sections = []  # [Section]
         self.spec_withs = dict()  # "pkg" -> use, might_be_unused, limited:Boolean
@@ -2758,8 +2879,14 @@ class Package(object):
         # would only add noise. But explicit `[[extra.with_spec]] pkg =
         # "System"` from a TOML must be honoured — packages that expose
         # System.Address in their spec need it.
-        if pkg == "System" and do_use:
-            return
+        if type(pkg) == str:
+            if pkg == "System" and do_use:
+                return
+
+            if pkg.startswith("access constant "):
+                pkg = pkg.removeprefix("access constant ")
+            elif pkg.startswith("access "):
+                pkg = pkg.removeprefix("access ")
 
         if type(pkg) == str:
             pkg = [pkg]
@@ -2898,6 +3025,11 @@ class Package(object):
 
             if self.doc:
                 result.append(format_doc(self.doc, indent=""))
+            else:
+                result.append(
+                    "--  Binding to the %s class"
+                    % (self.original_name or self.name.split(".")[-1])
+                )
 
             result.append("")
             result.append('pragma Warnings (Off, "*is already use-visible*");')

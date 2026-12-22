@@ -6,16 +6,6 @@
 group = "Layout Containers"
 
 [[method]]
-id   = "gtk_cell_area_activate_cell"
-bind = false
-# Needs GdkEvent.
-
-[[method]]
-id   = "gtk_cell_area_event"
-bind = false
-# Needs GdkEvent.
-
-[[method]]
 id = "gtk_cell_area_cell_get_valist"
 bind = false
 # va_list
@@ -56,16 +46,24 @@ id = "gtk_cell_area_get_focus_siblings"
 return = "ObjectList"
 
 [[method]]
-id = "gtk_cell_area_get_cell_at_position"
-bind = false
-
-[[method]]
 id = "::add-editable"
 
 [[method.parameter]]
 name = "cell_area"
 type = "Gdk.Rectangle.Gdk_Rectangle"
 # bound manually below
+
+[[method]]
+id = "::focus-changed"
+
+[method.doc]
+extend = true
+text = "The renderer is null when focus is cleared."
+
+[[method.parameter]]
+name = "renderer"
+allow_none = "1"
+# The GIR omits nullability here, but Set_Focus_Cell accepts null to clear focus.
 
 [extra]
 body = '''

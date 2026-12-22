@@ -2,18 +2,20 @@
 bindings.
 """
 
-from adaformat import naming, Enum, Proxy, Record, GObject, Tagged, List, Callback
+from adaformat import naming, CBoolean, Enum, Proxy, Record, GObject, Tagged, List, Callback
 
 # General packages that don't depend on others and must be processed first
 
 enums = (
     "ErrorEnums",
     "GtkEnums",
+    "GskEnums",
     "PangoEnums",
     "GdkKeyMatch",
     "GdkEnums",
     "graphene_simd4f_t",
     "graphene_simd4x4f_t",
+    "GEnums",
 )
 
 # List of interfaces to bind. These are processed before the widgets themselves
@@ -21,36 +23,33 @@ enums = (
 
 interfaces = (
     "Gdk.Paintable",
-    "--GdkPixbuf.Pixbuf",
-    "--Gtk.Actionable",
-    "--Gtk.Activatable",
+    "Gtk.Actionable",
     "Gtk.Accessible",
-    "--Gtk.AccessibleRange",
+    "Gtk.AccessibleRange",
     "Gtk.AccessibleText",
     "Gtk.AccessibleHypertext",
-    # "Gtk.AppChooser",
+    "--Gtk.AppChooser", # Obsolescent
     "--Atk.ImplementorIface",
     "Gtk.Buildable",
     "Gtk.BuilderScope",
     "Gtk.CellEditable",
     "Gtk.CellLayout",
-    "--Gtk.ColorChooser",
+    "--Gtk.ColorChooser", # Obsolescent
     "Gtk.ConstraintTarget",
     "Gtk.Editable",
-    "--Gtk.FileChooser",
-    "--Gtk.FontChooser",
+    "--Gtk.FileChooser", # Obsolescent
+    "--Gtk.FontChooser", # Obsolescent
     "--Gio.Icon",
     "Gtk.Native",
     "Gtk.Orientable",
     "Gtk.PrintOperationPreview",
-    "--Gtk.RecentChooser",
     "Gtk.Root",
     "Gtk.Scrollable",
     "Gtk.SectionModel",
     "Gtk.SelectionModel",
     "Gtk.ShortcutManager",
     "Gtk.StyleProvider",
-    "--Gtk.ToolShell",
+    "Gtk.SymbolicPaintable",
     "Gtk.TreeDragDest",
     "Gtk.TreeDragSource",
     "Gtk.TreeSortable",
@@ -68,16 +67,16 @@ interfaces = (
     # interface package with no concrete subprograms.
     "--Gio.AsyncResult",  # Bound manually as Glib.G_Async_Result
     "--Gio.Converter",  # Not tested yet, from Gio
-    "--Gio.DBusInterface",  # Not tested yet, from Gio
-    "--Gio.DBusObject",  # Not tested yet, from Gio
+    "Gio.DBusInterface",
+    "Gio.DBusObject",
     "--Gio.DBusObjectManager",  # Not tested yet, from Gio
     "--Gio.DesktopAppInfoLookup",  # Not tested yet, from Gio
-    "--Gio.Drive",  # Not tested yet, from Gio
+    "Gio.Drive",
     "Gio.File",
     "--Gio.FileDescriptorBased",  # Not tested yet, from Gio
     "--Gio.Initable",  # Not tested yet, from Gio
     "Gio.LoadableIcon",  # Not tested yet, from Gio
-    "--Gio.Mount",  # Not tested yet, from Gio
+    "Gio.Mount",
     "--Gio.NetworkMonitor",  # Not tested yet, from Gio
     "--Gio.PollableInputStream",  # Not tested yet, from Gio
     "--Gio.PollableOutputStream",  # Not tested yet, from Gio
@@ -90,7 +89,7 @@ interfaces = (
     "--Gio.TlsClientConnection",  # Not tested yet, from Gio
     "--Gio.TlsFileDatabase",  # Not tested yet, from Gio
     "--Gio.TlsServerConnection",  # Not tested yet, from Gio
-    "--Gio.Volume",  # Not tested yet, from Gio
+    "Gio.Volume",
 )
 
 # List of GIR widgets to bind.
@@ -114,11 +113,9 @@ binding = (
     "Gdk.DmabufTexture",
     "Gdk.DmabufTextureBuilder",
     "Gdk.Drag",
-    "--GdkDragContext",
     "Gdk.DrawContext",
-    "--GdkDrawingContext",
     "Gdk.Drop",
-    "--Gdk.Event",
+    "--Gdk.Event", # manual binding
     "Gdk.FrameClock",
     "Gdk.FrameTimings",
     "Gdk.GLContext",
@@ -134,16 +131,20 @@ binding = (
     "Gdk.Snapshot",
     "Gdk.Surface",
     "Gdk.Texture",
+    "GdkPixbuf.PixbufFormat",
+    "GdkPixbuf.Pixbuf",
     "--Gdk.VulkanContext", # deprecated since 4.14
     "--GdkWindow",
     "Gdk.PopupLayout",
     "Gdk.ToplevelLayout",
-    "--GAction",  # bound as an interface, see interfaces tuple
+    "--GAction", # bound as an interface, see interfaces tuple
     "--GActionGroup",  # bound as an interface, see interfaces tuple
     "--GActionMap",  # bound as an interface, see interfaces tuple
     "Gio.Application",
     "Gio.AppLaunchContext",
     "Gio.ApplicationCommandLine",
+    "GLib.TimeZone",
+    "GLib.DateTime",
     "GLib.Bytes",  # Function returning arrays
     "--Gio.BufferedInputStream",  # Not tested yet, from Gio
     "--Gio.BufferedOutputStream",  # Not tested yet, from Gio
@@ -151,27 +152,27 @@ binding = (
     "--Gio.CharsetConverter",  # Not tested yet, from Gio
     "--Gio.ConverterInputStream",  # Not tested yet, from Gio
     "--Gio.ConverterOutputStream",  # Not tested yet, from Gio
-    "--Gio.Credentials",  # Not tested yet, from Giov
+    "Gio.Credentials",
     "--Gio.DBusActionGroup",  # Not tested yet, from Gio
-    "--Gio.DBusAnnotationInfo",  # Not tested yet, from Gio
-    "--Gio.DBusArgInfo",  # Not tested yet, from Gio
-    "--Gio.DBusAuthObserver",  # Not tested yet, from Gio
-    "--Gio.DBusConnection",  # Not tested yet, from Gio
-    "--Gio.DBusInterfaceInfo",  # Not tested yet, from Gio
+    "Gio.DBusAnnotationInfo",
+    "Gio.DBusArgInfo",
+    "Gio.DBusAuthObserver",
+    "Gio.DBusConnection",
+    "Gio.DBusInterfaceInfo",
     "--Gio.DBusInterfaceSkeleton",  # Not tested yet, from Gio
     "--Gio.DBusMenuModel",  # Not tested yet, from Gio
-    "--Gio.DBusMessage",  # Not tested yet, from Gio
-    "--Gio.DBusMethodInfo",  # Not tested yet, from Gio
+    "Gio.DBusMessage",
+    "Gio.DBusMethodInfo",
     "--Gio.DBusMethodInvocation",  # Not tested yet, from Gio
-    "--Gio.DBusNodeInfo",  # Not tested yet, from Gio
+    "Gio.DBusNodeInfo",
     "--Gio.DBusObjectManagerClient",  # Not tested yet, from Gio
     "--Gio.DBusObjectManagerServer",  # Not tested yet, from Gio
     "--Gio.DBusObjectProxy",  # Not tested yet, from Gio
     "--Gio.DBusObjectSkeleton",  # Not tested yet, from Gio
-    "--Gio.DBusPropertyInfo",  # Not tested yet, from Gio
+    "Gio.DBusPropertyInfo",
     "--Gio.DBusProxy",  # Not tested yet, from Gio
-    "--Gio.DBusServer",  # Not tested yet, from Gio
-    "--Gio.DBusSignalInfo",  # Not tested yet, from Gio
+    "Gio.DBusServer",
+    "Gio.DBusSignalInfo",
     "--Gio.DataInputStream",  # Not tested yet, from Gio
     "--Gio.DataOutputStream",  # Not tested yet, from Gio
     "--Gio.DesktopAppInfo",  # Not tested yet, from Gio
@@ -179,12 +180,12 @@ binding = (
     "--Gio.EmblemedIcon",  # Not tested yet, from Gio
     "--Gio.FileAttributeInfoList",  # Not tested yet, from Gio
     "--Gio.FileAttributeMatcher",  # Not tested yet, from Gio
-    "--Gio.FileEnumerator",  # Not tested yet, from Gio
+    "Gio.FileEnumerator",
     "Gio.FileIOStream",
     "--Gio.FileIcon",  # Not tested yet, from Gio
     "Gio.FileInfo",
     "Gio.FileInputStream",
-    "--Gio.FileMonitor",  # Not tested yet, from Gio
+    "Gio.FileMonitor",
     "Gio.FileOutputStream",
     "--Gio.FilenameCompleter",  # Not tested yet, from Gio
     "--Gio.FilterInputStream",  # Not tested yet, from Gio
@@ -201,19 +202,20 @@ binding = (
     "--Gio.InetSocketAddress",  # Not tested yet, from Gio
     "Gio.InputStream",
     "Gio.ListStore",
-    "--Gio.MemoryInputStream",  # Not tested yet, from Gio
-    "--Gio.MemoryOutputStream",  # Not tested yet, from Gio
+    "Gio.MemoryInputStream",
+    "Gio.MemoryOutputStream",
     "Gio.MenuModel",  # Not tested yet, from Gio
     "Gio.Menu",  # Not tested yet, from Gio
     "Gio.MenuAttributeIter",  # Not tested yet, from Gio
     "Gio.MenuItem",  # Not tested yet, from Gio
     "Gio.MenuLinkIter",  # Not tested yet, from Gio
-    "--Gio.MountOperation",  # Not tested yet, from Gio
+    "Gio.MountOperation",
     "--Gio.NativeVolumeMonitor",  # Not tested yet, from Gio
     "--Gio.NetworkAddress",  # Not tested yet, from Gio
     "--Gio.NetworkService",  # Not tested yet, from Gio
     "Gio.Notification",
     "Gio.OutputStream",
+    "Gio.SimpleIOStream",
     "GLib.OptionContext",
     "--GPoll",  # Bound through manual_binding
     "--Spawn",  # Bound through manual_binding
@@ -250,9 +252,11 @@ binding = (
     "--Gio.ProxyAddressEnumerator",  # Not tested yet, from Gio
     "--Gio.Resolver",  # Not tested yet, from Gio
     "Gio.Resource",
-    "--Gio.Settings",  # Not tested yet, from Gio
-    "--Gio.SettingsSchema",  # Not tested yet, from Gio
-    "--Gio.SettingsSchemaSource",  # Not tested yet, from Gio
+    "Gio.SettingsBackend",
+    "Gio.SettingsSchemaKey",
+    "Gio.SettingsSchema",
+    "Gio.SettingsSchemaSource",
+    "Gio.Settings",
     "Gio.SimpleAction",
     "Gio.SimpleActionGroup",
     "--Gio.SimpleAsyncResult",  # Not tested yet, from Gio
@@ -280,12 +284,12 @@ binding = (
     "--Gio.TlsPassword",  # Not tested yet, from Gio
     "--Gio.UnixConnection",  # Not tested yet, from Gio
     "--Gio.UnixCredentialsMessage",  # Not tested yet, from Gio
-    "--Gio.UnixFDList",  # Not tested yet, from Gio
+    "Gio.UnixFDList",
     "--Gio.UnixFDMessage",  # Not tested yet, from Gio
-    "--Gio.UnixInputStream",  # Not tested yet, from Gio
+    "Gio.UnixInputStream",
     "--Gio.UnixMountMonitor",  # Not tested yet, from Gio
     "--Gio.UnixMountPoint",  # Not tested yet, from Gio
-    "--Gio.UnixOutputStream",  # Not tested yet, from Gio
+    "Gio.UnixOutputStream",
     "--Gio.UnixSocketAddress",  # Not tested yet, from Gio
     "GLib.Variant",
     "GLib.VariantIter",
@@ -297,7 +301,7 @@ binding = (
     "--Pango.AttrIterator",
     "Pango.AttrList",
     "Pango.Attribute",
-    "--Pango.Color",
+    "Pango.Color",
     "Pango.Context",
     "Pango.Coverage",
     "Pango.Font",
@@ -309,8 +313,8 @@ binding = (
     "Pango.Fontset",
     "--Pango.GlyphItem",
     "--Pango.GlyphItemIter",
-    "--Pango.GlyphString",
-    "--Pango.Item",
+    "Pango.Item",
+    "Pango.GlyphString",
     "--Pango.Renderer",
     "--Pango.ScriptIter",
     "Pango.Language",
@@ -320,37 +324,31 @@ binding = (
     "Pango.Matrix",
     "Pango.TabArray",
     "Gtk.AboutDialog",
-    "--GtkAccelGroup",
     "--GtkAccessible",  # Bound through manual_binding
     "Gtk.AccessibleHyperlink",
     "--GtkAccessibleText",  # Bound through manual_binding
-    "--Gtk.ActionBar",
+    "Gtk.ActionBar",
     "Gtk.Adjustment",
     "Gtk.AlertDialog",
-    "--GtkAlignment",
-    "----GtkAppChooserButton",  # Needs GFile
-    "----GtkAppChooserDialog",  # Needs GFile
-    "----GtkAppChooserWidget",  # Needs GFile
+    "--GtkAppChooserButton",  # Obsolescent
+    "--GtkAppChooserDialog",  # Obsolescent
+    "--GtkAppChooserWidget",  # Obsolescent
     "Gtk.Application",
     "Gtk.ApplicationWindow",
-    "--GtkArrow",
-    "----GtkArrowAccessible",  # We do not support atk
-    "--Gtk.AspectFrame",
-    "--Gtk.Assistant",
+    "Gtk.AspectFrame",
+    "Gtk.Assistant",
+    "Gtk.AssistantPage",
     "--Gtk.ATContext",  # Bound manually
     "Gtk.Bitset",
+    "Gtk.BitsetIter",
     "Gtk.BookmarkList",
-    "--Gtk.Border",
+    "Gtk.Border",
     "Gtk.Box",
-    "----GtkBooleanCellAccessible",  # We do not support atk
     "Gtk.Builder",
     "Gtk.BuilderCScope",
     "Gtk.BuilderListItemFactory",
     "Gtk.Button",
-    "----GtkButtonAccessible",  # We do not support atk
-    "--GtkButtonBox",
-    "--Gtk.Calendar",
-    "----GtkCellAccessible",  # We do not support atk
+    "Gtk.Calendar",
     "Gtk.CellArea",
     "Gtk.CellAreaBox",
     "----GtkCellAreaClass",
@@ -359,7 +357,7 @@ binding = (
     "Gtk.CellRendererAccel",
     "----GtkCellRendererClass",  # Useless in Ada
     "Gtk.CellRendererCombo",
-    "--Gtk.CellRendererPixbuf",
+    "--Gtk.CellRendererPixbuf", # Obsolescent
     "Gtk.CellRendererProgress",
     "Gtk.CellRendererSpin",
     "Gtk.CellRendererSpinner",
@@ -367,95 +365,79 @@ binding = (
     "Gtk.CellRendererToggle",
     "Gtk.CellView",
     "Gtk.CheckButton",
-    "--GtkCheckMenuItem",
-    "----GtkCheckMenuItemAccessible",  # We do not support atk
     "Gtk.CenterBox",
-    "--GtkClipboard",
-    "--Gtk.ColorButton",
-    "--Gtk.ColorChooserDialog",
+    "--Gtk.ColorButton", # Obsolescent
+    "--Gtk.ColorChooserDialog", # Obsolescent
     "Gtk.ColorDialog",
     "Gtk.ColorDialogButton",
-    "--Gtk.ColorChooserWidget",
-    "--GtkColorSelection",
-    "--GtkColorSelectionDialog",
+    "--Gtk.ColorChooserWidget", # Obsolescent
     "Gtk.ColumnView",
     "Gtk.ColumnViewCell",
     "Gtk.ColumnViewColumn",
     "Gtk.ColumnViewRow",
-    "--Gtk.ComboBox",
-    "----GtkComboBoxAccessible",  # We do not support atk
-    "--Gtk.ComboBoxText",
+    "--Gtk.ComboBox", # Obsolescent
+    "--Gtk.ComboBoxText", # Obsolescent
+    "Gtk.Constraint",
     "--GtkConstraintTarget",  # Bound through manual_binding
-    "--GtkContainer",
-    "----GtkContainerAccessible",  # We do not support atk
-    "----GtkContainerCellAccessible",  # We do not support atk
-    "----GtkContainerClass",
+    "Gtk.ConstraintGuide",
     "Gtk.CssProvider",
-    "--Gtk.CssSection",
+    "Gtk.CssSection",
     "Gtk.Dialog",
+    "Gtk.DirectoryList",
     "Gtk.DrawingArea",
+    "Gtk.EditableLabel",
+    "Gtk.EmojiChooser",
     "Gtk.Entry",
-    "----GtkEntryAccessible",  # We do not support atk
     "Gtk.EntryBuffer",
     "Gtk.EntryCompletion",
-    "----GtkEntryIconAccessible",  # We do not support atk
-    "--GtkEventBox",
     "Gtk.EventController",
+    "Gtk.IMContext",
+    "Gtk.IMContextSimple",
+    "Gtk.IMMulticontext",
+    "Gtk.EventControllerKey",
+    "Gtk.EventControllerFocus",
+    "Gtk.EventControllerLegacy",
+    "Gtk.EventControllerMotion",
+    "Gtk.EventControllerScroll",
     "Gtk.Expander",
-    "----GtkExpanderAccessible",  # We do not support atk
-    "--GtkFileChooserButton",
-    "--Gtk.FileChooserDialog",
-    "--Gtk.FileChooserWidget",
-    "--Gtk.Fixed",
-    "--Gtk.FlowBox",
-    "----GtkFlowBoxAccessible",  # We do not support atk
-    "--Gtk.FlowBoxChild",
-    "----GtkFlowBoxChildAccessible",  # We do not support atk
-    "--Gtk.FontButton",
-    "--Gtk.FontChooserDialog",
-    "--Gtk.FontChooserWidget",
+    "Gtk.FileDialog",
+    "Gtk.FileLauncher",
+    "Gtk.UriLauncher",
+    "--Gtk.FileChooserDialog", # Obsolescent
+    "--Gtk.FileChooserNative", # Obsolescent
+    "--Gtk.FileChooserWidget", # Obsolescent
+    "Gtk.Fixed",
+    "Gtk.FlowBox",
+    "Gtk.FlowBoxChild",
+    "--Gtk.FontButton",        # Obsolescent
+    "--Gtk.FontChooserDialog", # Obsolescent
+    "--Gtk.FontChooserWidget", # Obsolescent
     "Gtk.FontDialog",
     "Gtk.FontDialogButton",
     "Gtk.Frame",
-    "----GtkFrameAccessible",  # We do not support atk
     "Gtk.Gesture",
     "Gtk.GestureClick",
     "Gtk.GestureDrag",
-    "--Gtk.GestureLongPress",
-    "--Gtk.GesturePan",
-    "--Gtk.GestureRotate",
+    "Gtk.GestureLongPress",
+    "Gtk.GesturePan",
+    "Gtk.GestureRotate",
+    "Gtk.GraphicsOffload",
     "Gtk.GestureSingle",
-    "--Gtk.GestureSwipe",
-    "--Gtk.GestureZoom",
-    "--GtkGradient",
-    "--Gtk.GLArea",
+    "Gtk.DragSource",
+    "Gtk.GestureSwipe",
+    "Gtk.GestureStylus",
+    "Gtk.GestureZoom",
+    "Gtk.GLArea",
     "Gtk.Grid",
     "Gtk.GridView",
-    "--GtkHandleBox",
-    "--GtkHButtonBox",
-    "--Gtk.HeaderBar",
-    "--GtkHPaned",
-    "--GtkHScale",
-    "--GtkHScrollbar",
-    "--GtkHSV",
-    "--GtkIconFactory",
-    "--GtkIconInfo",
-    "--GtkIconSet",
-    "--GtkIconSource",
-    "--Gtk.IconTheme",
-    "--Gtk.IconView",
-    "----GtkIconViewAccessible",  # We do not support atk
-    "--Gtk.IMContext",
-    "--Gtk.IMContextSimple",
-    "--Gtk.IMMulticontext",
-    "--Gtk.Image",
-    "----GtkImageAccessible",  # We do not support atk
-    "----GtkImageCellAccessible",  # We do not support atk
-    "--GtkImageMenuItem",
-    "--Gtk.InfoBar",
-    "--GtkInvisible",
+    "Gtk.HeaderBar",
+    "Gtk.IconPaintable",
+    "Gtk.IconTheme",
+    "--Gtk.IconView", # Obsolescent
+    "Gtk.Image",
+    "Gtk.Inscription",
+    "Gtk.InfoBar",
     "Gtk.Label",
-    "----GtkLabelAccessible",  # We do not support atk
 
            # GtkLayoutManager and GtkLayoutChild are the abstract bases of
            # the layout managers. They must be listed before their
@@ -475,50 +457,32 @@ binding = (
            "Gtk.OverlayLayout",
            "Gtk.OverlayLayoutChild",
 
-    "--Gtk.LevelBar",
-    "----GtkLevelBarAccessible",  # We do not support atk
+    "Gtk.LevelBar",
     "Gtk.LinkButton",
-    "----GtkLinkButtonAccessible",  # We do not support atk
     "Gtk.ListBase",
-    "--Gtk.ListBox",
-    "----GtkListBoxAccessible",  # We do not support atk
-    "--Gtk.ListBoxRow",
-    "----GtkListBoxRowAccessible",  # We do not support atk
+    "Gtk.ListBox",
+    "Gtk.ListBoxRow",
     "Gtk.ListItem",
     "Gtk.ListItemFactory",
     "Gtk.SignalListItemFactory",
     "Gtk.ListStore",
     "----GtkLockButton",  # requires GPermission
-    "----GtkLockButtonAccessible",  # We do not support atk
     "--GtkMain",  # Bound through manual_binding
     "--GtkMisc",
-    "--GtkMenu",
-    "----GtkMenuAccessible",  # We do not support atk
-    "--GtkMenuBar",
     "Gtk.MenuButton",
-    "----GtkMenuButtonAccessible",  # We do not support atk
-    "--GtkMenuItem",
-    "----GtkMenuItemAccessible",  # We do not support atk
-    "--GtkMenuShell",
-    "----GtkMenuShellAccessible",  # We do not support atk
-    "--GtkMenuToolButton",
     "Gtk.MessageDialog",
     "----GtkMountOperation",  # Requires a lot of GIO
     "Gtk.NativeDialog",
     "Gtk.Notebook",
     "Gtk.NotebookPage",
-    "----GtkNotebookAccessible",  # We do not support atk
-    "----GtkNotebookPageAccessible",  # We do not support atk
-    "----GtkNumerableIcon",  # Requires a lot of GIO
-    "--GtkOffscreenWindow",
-    "--Gtk.Overlay",
+    "Gtk.Overlay",
     "Gtk.Paned",
-    "----GtkPanedAccessible",  # We do not support atk
+    "Gtk.Picture",
     "Gtk.PageSetup",
+    "Gtk.PageSetupUnixDialog",
     "Gtk.PaperSize",
-    "----GtkPlacesSidebar",  # Requires GFile
+    "Gtk.PasswordEntry",
     "Gtk.Popover",
-    "----GtkPopoverAccessible",  # We do not support atk
     "Gtk.PopoverMenu",
     "Gtk.PopoverMenuBar",
     "Gtk.PrintContext",
@@ -526,47 +490,26 @@ binding = (
     "Gtk.PrintOperation",
     "Gtk.PrintSettings",
     "Gtk.PrintSetup",
-    "----GtkPlug",  # X11-specific, no binding
-    "--Gtk.ProgressBar",
-    "----GtkProgressBarAccessible",  # We do not support atk
-    "--GtkRadioAction",
-    "--GtkRadioButton",
-    "----GtkRadioButtonAccessible",  # We do not support atk
-    "--GtkRadioMenuItem",
-    "----GtkRadioMenuItemAccessible",  # We do not support atk
-    "--GtkRadioToolButton",
-    "--Gtk.Range",
-    "----GtkRangeAccessible",  # We do not support atk
-    "----GtkRcStyle",  # manual binding for these deprecated routines
-    "--GtkRecentAction",
-    "--GtkRecentChooserDialog",
-    "--GtkRecentChooserMenu",
-    "--GtkRecentChooserWidget",
-    "--GtkRecentFilter",
-    "--Gtk.RecentInfo",
-    "--Gtk.RecentManager",
-    "----GtkRendererCellAccessible",  # We do not support atk
-    "--Gtk.Revealer",
-    "--Gtk.Scale",
-    "----GtkScaleAccessible",  # We do not support atk
-    "--Gtk.ScaleButton",
-    "----GtkScaleButtonAccessible",  # We do not support atk
+    "Gtk.ProgressBar",
+    "Gtk.Range",
+    "Gtk.RecentInfo",
+    "Gtk.RecentManager",
+    "Gtk.Revealer",
+    "Gtk.Scale",
+    "Gtk.ScaleButton",
     "Gtk.SearchBar",
     "Gtk.SearchEntry",
-    "--GtkSelectionData",
     "Gtk.Separator",
-    "--Gtk.ShortcutsWindow",
-    "--Gtk.SizeGroup",
-    "--Gtk.Scrollbar",
+    "--Gtk.ShortcutsWindow", # Obsolescent
+    "Gtk.SizeGroup",
+    "Gtk.Scrollbar",
     "Gtk.ScrolledWindow",
-    "----GtkScrolledWindowAccessible",  # We do not support atk
     "Gtk.ScrollInfo",
-    "--Gtk.Settings",
+    "Gtk.Settings",
     "Gtk.MultiSelection",  # Implements Gtk.SelectionModel
     "Gtk.NoSelection",     # Implements Gtk.SelectionModel
     "Gtk.SingleSelection", # Implements Gtk.SelectionModel
     "Gtk.Snapshot",
-    "----GtkSocket",  # X11-specific, no binding
     "Gtk.Sorter",
     "Gtk.SortListModel",
     "Gtk.StringList",
@@ -579,31 +522,16 @@ binding = (
     "Gtk.TreeListModel",
     "Gtk.TreeExpander",
     "Gtk.SliceListModel",
-    "--Gtk.Spinner",
-    "----GtkSpinnerAccessible",  # We do not support atk
+    "Gtk.Spinner",
     "Gtk.SpinButton",
-    "----GtkSpinButtonAccessible",  # We do not support atk
     "Gtk.Stack",
     "Gtk.StackPage",
     "Gtk.StackSidebar",
     "Gtk.StackSwitcher",
-    "--Gtk.Statusbar",
-    "----GtkStatusbarAccessible",  # We do not support atk
-    "--GtkStatusIcon",
-    "--GtkStockItem",
-    "--GtkStyle",
+    "--Gtk.Statusbar", # Obsolescent
     "Gtk.StyleContext",
-    "--GtkStyleProperties",
-    "--Gtk.Switch",
-    "----GtkSwitchAccessible",  # We do not support atk
-    "--GtkSymbolicColor",
-    "--GtkTable",
-    "--GtkTargetEntry",
-    "--GtkTargetList",
-    "--GtkTearoffMenuItem",
-    "--GtkTextAttributes",  # Removed upstream in GTK 4
+    "Gtk.Switch",
     "Gtk.TextBuffer",
-    "----GtkTextCellAccessible",  # We do not support atk
     "Gtk.TextChildAnchor",
     "Gtk.TextIter",
     "Gtk.TextMark",
@@ -611,8 +539,6 @@ binding = (
     "Gtk.TextTagTable",
     "Gtk.TextView",
     "Gtk.ListView",
-    "----GtkTextViewAccessible",  # We do not support atk
-    "--GtkThemingEngine",
     "Gtk.TreeIter",
     "Gtk.TreeModelFilter",
     "Gtk.TreeModelSort",
@@ -621,31 +547,14 @@ binding = (
     "Gtk.TreeSelection",
     "Gtk.TreeStore",
     "Gtk.TreeView",
-    "----GtkTreeViewAccessible",  # We do not support atk
     "Gtk.TreeViewColumn",
-    "--GtkToggleAction",
     "Gtk.ToggleButton",
-    "----GtkToggleButtonAccessible",  # We do not support atk
-    "--GtkToggleToolButton",
-    "--GtkToolButton",
-    "--GtkToolbar",
-    "--GtkToolItem",
-    "--GtkToolItemGroup",
     "Gtk.Tooltip",
-    "--GtkToolPalette",
-    "----GtkToplevelAccessible",  # We do not support atk
-    "--GtkUIManager",
-    "--GtkVButtonBox",
-    "--GtkVPaned",
-    "--GtkVScale",
-    "--GtkVScrollbar",
-    "--Gtk.Viewport",
-    "--Gtk.VolumeButton",
+    "Gtk.Viewport",
+    "Gtk.VolumeButton",
     "Gtk.Widget",
-    "----GtkWidgetAccessible",  # We do not support atk
     "--Gtk.WidgetClass",
     "Gtk.Window",
-    "----GtkWindowAccessible",  # We do not support atk
     "Gtk.WindowGroup",
     "Gtk.ShortcutAction",
     "Gtk.ActivateAction",
@@ -662,6 +571,9 @@ binding = (
     "Gtk.ObjectExpression",
     "Gtk.PropertyExpression",
     "Gtk.TryExpression",
+    "--Gtk.ParamSpecExpression", # ancestor of the Glib.Param_Spec
+    # and not used anywhere so do not bind for now
+    "Gtk.PasswordEntryBuffer",
     "Gtk.Filter",
     "Gtk.BoolFilter",
     "Gtk.StringFilter",
@@ -682,12 +594,13 @@ binding = (
     "Gtk.MnemonicTrigger",
     "Gtk.NeverTrigger",
     "Gtk.Shortcut",
-    "--Gtk.ShortcutController", # needed Gtk.EventController
+    "Gtk.ShortcutController",
     "--Gtk.ShortcutsShortcut",  # Obsolescent
     "--Gtk.ShortcutsGroup",     # Obsolescent
     "--Gtk.ShortcutLabel",      # Obsolescent
     "--Gtk.ShortcutsSection",   # Obsolescent
     "Gtk.DropDown",
+    "Gtk.DropTarget",
     "graphene_point_t",
     "graphene_point3d_t",
     "graphene_size_t",
@@ -705,12 +618,59 @@ binding = (
     "graphene_vec2_t",
     "graphene_vec3_t",
     "graphene_vec4_t",
+    "GskTransform",
+    "Gsk.Path",
+    "Gsk.Stroke",
+    "Gsk.PathMeasure",
+    "Gsk.PathBuilder",
+
+    "Gsk.ComponentTransfer",
+    "Gsk.GLShader",
+    "Gsk.RoundedRect",
+    "Gsk.RenderNode",
+        "Gsk.BlendNode",
+        "Gsk.BlurNode",
+        "Gsk.BorderNode",
+        "Gsk.CairoNode",
+        "Gsk.ClipNode",
+        "Gsk.ColorMatrixNode",
+        "Gsk.ColorNode",
+        "Gsk.ComponentTransferNode",
+        "Gsk.CompositeNode",
+        "Gsk.ConicGradientNode",
+        "Gsk.ContainerNode",
+        "Gsk.CopyNode",
+        "Gsk.CrossFadeNode",
+        "Gsk.DebugNode",
+        "Gsk.FillNode",
+        "Gsk.GLShaderNode",
+        "Gsk.InsetShadowNode",
+        "Gsk.IsolationNode",
+        "Gsk.LinearGradientNode",
+        "Gsk.MaskNode",
+        "Gsk.OpacityNode",
+        "Gsk.OutsetShadowNode",
+        "Gsk.PasteNode",
+        "Gsk.RadialGradientNode",
+        "Gsk.RepeatNode",
+        "Gsk.RepeatingLinearGradientNode",
+        "Gsk.RepeatingRadialGradientNode",
+        "Gsk.RoundedClipNode",
+        "Gsk.ShadowNode",
+        "Gsk.StrokeNode",
+        "Gsk.SubsurfaceNode",
+        "Gsk.TextNode",
+        "Gsk.TextureNode",
+        "Gsk.TextureScaleNode",
+        "Gsk.TransformNode",
+    "Gsk.Renderer",
 )
 
 # Entries that are bound through manual/TOML glue instead of GIR class lookup.
 # These may still use qualified GIR names for interfaces.
 manual_binding = (
     "Gio.Icon",
+    "GDBusUtils",
     "GPoll",
     "Spawn",
     "GTest",
@@ -718,6 +678,8 @@ manual_binding = (
     "Gtk.Accessible",
     "Gtk.AccessibleText",
     "GtkMain",
+    "GtkAccelGroup",
+    "GArray",
 )
 
 # Handling of functions with user data. The names below are the likely names
@@ -725,10 +687,14 @@ manual_binding = (
 # these specific parameters.
 
 user_data_params = ["Data", "Func_Data", "User_Data", "D", "Search_Data"]
-destroy_data_params = ["user_destroy", "destroy", "func_notify", "notify"]
-
-# Callbacks that require special handling
-callback_exceptions = ['Gcallback']
+destroy_data_params = [
+    "user_destroy",
+    "destroy",
+    "destroy_notify",
+    "func_notify",
+    "notify",
+    "user_data_free_func",
+]
 
 # Maps c methods to Ada subprograms or enumeration (for docs).
 # All methods that are generated automatically will be added
@@ -804,13 +770,18 @@ naming.girname_to_ctype = {
     "Gdk.Image": "GdkImage*",
     "Gdk.GLContext": "GdkGLContext*",
     "Gdk.DragContext": "GdkDragContext",
+    "Gdk.Drag": "GdkDrag*",
+    "Gdk.ContentProvider": "GdkContentProvider*",
+    "Gdk.Drop": "GdkDrop*",
     "GdkPixbuf.PixbufAnimation": "GdkPixbufAnimation*",
     "Gdk.Bitmap": "GdkBitmap*",
     "Gdk.Color": "GdkColor*",
     "Gdk.Screen": "GdkScreen",
     "Gdk.RGBA": "GdkRGBA",
+    "Gdk.Rectangle": "GdkRectangle*",
     "GObject.Object": "GObject*",
     "GObject.Closure": "GClosure*",
+    "GObject.Value": "GValue",
     "cairo.Surface": "cairo_surface_t*",
     "cairo.Context": "cairo_t*",
     "cairo.RectangleInt": "cairo_rectangle_int_t*",
@@ -842,6 +813,9 @@ naming.exceptions = {
     "Use": "GUse",
     "Uri": "URI",
     "In": "Gtk_In",
+    "Interface": "Iface",
+    "Body": "The_Body",
+    "New": "A_New",
     # Regular renamings
     "Gtk_Imcontext": "Gtk_IM_Context",
     "Gtk_Imcontext_Simple": "Gtk_IM_Context_Simple",
@@ -859,8 +833,10 @@ naming.exceptions = {
 # namings are needed here
 
 naming.type_exceptions = {
+    # Stack allocated opaque union, bound by hand with its C size/alignment.
+    "GskPathPoint": Record("Gsk.Path_Point.Gsk_Path_Point"),
     "gboolean": Enum("Boolean", "Glib.Properties.Property_Boolean"),
-    "_Bool": Enum("Boolean", "Glib.Properties.Property_Boolean"),
+    "_Bool": CBoolean(),
     "gdouble": Proxy("Gdouble", "Glib.Properties.Property_Double"),
     "double": Proxy("Gdouble", "Glib.Properties.Property_Double"),
     "gshort": Proxy("Gshort", "Glib.Properties.Property_Int"),
@@ -881,7 +857,7 @@ naming.type_exceptions = {
     "gfloat": Proxy("Gfloat", "Glib.Properties.Property_Float"),
     "float": Proxy("Interfaces.C.C_float", "Glib.Properties.Property_Float"),
     "glong": Proxy("Glong", "Glib.Properties.Property_Long"),
-    "gulong": Proxy("Gulong"),
+    "gulong": Proxy("Gulong", "Glib.Properties.Property_Ulong"),
     "gsize": Proxy("Gsize"),
     "gssize": Proxy("Gssize"),
     "gunichar": Proxy("Gunichar"),
@@ -905,7 +881,7 @@ naming.type_exceptions = {
     "cairo_pattern_t*": Proxy("Cairo.Cairo_Pattern"),
     "cairo_surface_t*": Proxy("Cairo.Cairo_Surface"),
     "cairo_region_t*": Proxy("Cairo.Region.Cairo_Region"),
-    "cairo_font_options_t": Proxy("Cairo.Cairo_Font_Options"),
+    "cairo_font_options_t*": Proxy("Cairo.Cairo_Font_Options"),
     "GtkWidgetClass": Proxy("Glib.Object.GObject_Class"),
     "GtkWidgetClass*": Proxy("Glib.Object.GObject_Class"),
     # Force mapping to a Proxy. This is also hard-coded in GITClass.__init__
@@ -929,6 +905,9 @@ naming.type_exceptions = {
     "GVariantType": Proxy("Glib.Variant.Gvariant_Type"),
     "GVariantType*": Proxy("Glib.Variant.Gvariant_Type"),
     "GVariantIter": Proxy("Glib.Variant.Gvariant_Iter"),
+    # GOptionGroup is an opaque pointer, including when returned borrowed.
+    "GOptionGroup": Proxy("Glib.Option.GOption_Group"),
+    "GOptionGroup*": Proxy("Glib.Option.GOption_Group"),
     # Proper generation of lists
     "GdkEventSequence": Proxy("Gdk.Event.Gdk_Event_Sequence"),
     # GdkEventSequence* is what the Gtk gir actually spells (see the
@@ -939,6 +918,7 @@ naming.type_exceptions = {
     "VisualList": List("Gdk.Visual.Gdk_Visual_List.Glist"),
     "ObjectList": List("Glib.Object.Object_Simple_List.Glist"),
     "ObjectSList": List("Glib.Object.Object_List.GSlist"),
+    "GdkPixbufFormatSList": List("Gdk.Pixbuf_Format.Format_List.GSlist"),
     "PaperSizeList": List("Gtk.Paper_Size.Paper_Size_List.Glist"),
     "StringList": List("Gtk.Enums.String_List.Glist"),
     "StringSList": List("Gtk.Enums.String_SList.GSlist"),
@@ -948,8 +928,11 @@ naming.type_exceptions = {
     "DeviceToolList": List("Gdk.Device_Tool.Device_Tool_List.Glist"),
     "DisplayList": List("Gdk.Display.Display_List.Glist"),
     "SeatList": List("Gdk.Seat.Seat_List.Glist"),
-    "gpointer": Proxy("System.Address", "", default_record_field="System.Null_Address"),
-    "gconstpointer": Proxy("System.Address", ""),
+    "gpointer": Proxy(
+        "System.Address", "Glib.Properties.Property_Address",
+        default_record_field="System.Null_Address"
+    ),
+    "gconstpointer": Proxy("System.Address", "Glib.Properties.Property_Address"),
     "GDestroyNotify": Proxy("Glib.G_Destroy_Notify_Address"),
     "GAsyncResult": Proxy("Glib.G_Async_Result"),
     "GAsyncResult*": Proxy("Glib.G_Async_Result"),
@@ -958,6 +941,7 @@ naming.type_exceptions = {
     # type and the matching closure-passing trampoline, which is much
     # more usable than a low-level access-to-subprogram.
     "GQuark": Proxy("Glib.GQuark"),
+    "GTimeSpan": Proxy("Glib.Gint64", ""),
     "GObject": Proxy("Glib.Object.GObject"),
     "GParamSpec": Proxy("Glib.Param_Spec"),
     "GClosure": Proxy("GClosure"),
@@ -994,4 +978,12 @@ naming.type_exceptions = {
     # Override type: we do not want to show they derive from GObject
     "GdkWindow": Proxy("Gdk.Gdk_Window"),
     "GdkWindow*": Proxy("Gdk.Gdk_Window"),
+    "GDBusAnnotationInfo*": Proxy("Glib.GDBus_Annotation_Infos.Gdbus_Annotation_Info_Access"),
+    "GDBusArgInfo*": Proxy("Glib.GDBus_Arg_Infos.Gdbus_Arg_Info_Access"),
+    "GDBusInterfaceInfo*": Proxy("Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Access"),
+    "GDBusMethodInfo*": Proxy("Glib.GDBus_Method_Infos.Gdbus_Method_Info_Access"),
+    "GDBusNodeInfo*": Proxy("Glib.GDBus_Node_Infos.Gdbus_Node_Info_Access"),
+    "GDBusPropertyInfo*": Proxy("Glib.GDBus_Property_Infos.Gdbus_Property_Info_Access"),
+    "GDBusSignalInfo*": Proxy("Glib.GDBus_Signal_Infos.Gdbus_Signal_Info_Access"),
+    
 }

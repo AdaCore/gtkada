@@ -48,6 +48,7 @@ datadir=@datadir@
 datarootdir=@datarootdir@
 exampledir=${datadir}/examples/gtkada/gtkada_demo
 basic_application_dir=${datadir}/examples/gtkada/basic_application
+hello_window_dir=${datadir}/examples/gtkada/hello-window
 
 all:
 
@@ -83,7 +84,7 @@ tools:
 
 build_library_type/%:  src/gtkada-intl.adb
 	@echo "====== Building $(@F) libraries ====="
-	${GPRBUILD_FULL} -XLIBRARY_TYPE=$(@F) -Psrc/gtkada.gpr
+	${GPRBUILD_FULL} -XLIBRARY_TYPE=$(@F) -Pgtkada.gpr
 
 src/gtkada-intl.adb: src/gtkada-intl.gpb Makefile
 	gnatprep -DGETTEXT_INTL=$(GETTEXT_INTL) -DHAVE_GETTEXT=$(HAVE_GETTEXT) src/gtkada-intl.gpb $@
@@ -91,7 +92,7 @@ src/gtkada-intl.adb: src/gtkada-intl.gpb Makefile
 tests:
 	@echo "====== Building demo ====="
 	cd gtkada_demo; ${GPRBUILD_FULL} -XGTKADA_EXTERNALLY_BUILT=yes \
-	   -XLIBRARY_TYPE=$(LIBRARY_TYPE_FOR_TOOLS) -Pgtkada_demo.gpr -aP ../src
+	   -XLIBRARY_TYPE=$(LIBRARY_TYPE_FOR_TOOLS) -Pgtkada_demo.gpr -aP ..
 
 demo: tests
 	cd gtkada_demo && ./gtkada_demo
@@ -100,7 +101,7 @@ install/%: force
 	${GPRINSTALL_FULL} -XLIBRARY_TYPE=$(@F) --build-name=$(@F) \
 		--sources-subdir=include/gtkada/gtkada.$(@F) \
 		--lib-subdir=lib/gtkada/gtkada.$(@F) \
-		-Psrc/gtkada.gpr
+		-Pgtkada.gpr
 
 install-clean:
 ifneq (,$(wildcard $(prefix)/lib/gnat/manifests/gtkada))
@@ -114,6 +115,9 @@ install-examples:
 	cp testsuite/tests/user-guide/*.ad? testsuite/tests/user-guide/test.gpr \
 		testsuite/tests/user-guide/basic_application.gpr \
 		testsuite/tests/user-guide/README "${DESTDIR}${basic_application_dir}/"
+	mkdir -p "${DESTDIR}${hello_window_dir}"
+	cp examples/hello-window/*.adb examples/hello-window/hello_window.gpr \
+		examples/hello-window/README.md "${DESTDIR}${hello_window_dir}/"
 
 install: install-clean install-examples
 	@echo "====== Installing tools ====="
@@ -123,7 +127,7 @@ install: install-clean install-examples
 	@echo "====== Installing demo ====="
 	cd gtkada_demo; ${GPRINSTALL_FULL} -XLIBRARY_TYPE=$(LIBRARY_TYPE_FOR_TOOLS) \
 		--mode=usage --exec-subdir=${DESTDIR}${exampledir} \
-		-Pgtkada_demo.gpr -aP ../src
+		-Pgtkada_demo.gpr -aP ..
 ifneq ($(OS),Windows_NT)
 	ln -s ${libdir} ${DESTDIR}${datadir}/examples/gtkada --force
 endif
@@ -141,18 +145,23 @@ docs:
 # Generate the binding automatically, through a python script
 generate:
 	${RM} src/generated/*.ad?
+	${RM} -rf src/generated/gdbus
 	${PYTHON} contrib/binding.py \
 	   --gir-file=contrib/GLib-2.0.gir \
 	   --gir-file=contrib/GObject-2.0.gir \
 	   --gir-file=contrib/Gtk-4.0.gir \
 	   --gir-file=contrib/Gdk-4.0.gir \
+	   --gir-file=contrib/GdkPixbuf-2.0.gir \
 	   --gir-file=contrib/Pango-1.0.gir \
 	   --gir-file=contrib/Gio-2.0.gir \
 	   --gir-file=contrib/Graphene-1.0.gir \
+	   --gir-file=contrib/Gsk-4.0.gir \
 	   --toml-dir=contrib/binding/packages \
 	   --ada-output=src/generated/tmp.ada \
 	   --c-output=src/misc_generated.c
 	cd src/generated; gnatchop -gnat2012 -q -w tmp.ada
+	mkdir src/generated/gdbus
+	mv src/generated/glib-gdbus* src/generated/gdbus
 
 clean-generic:
 	-${RM} core
@@ -165,9 +174,9 @@ mostlyclean-generic: clean-generic
 clean/%: force
 	# -gprclean -r -q -XLIBRARY_TYPE=$(@F) -Psrc/tools/tools.gpr
 	# -gprclean -r -q -XLIBRARY_TYPE=$(@F) -gtkada_demo/gtkada_demo.gpr
-	-gprclean -r -q -XLIBRARY_TYPE=$(@F) -Psrc/gtkada.gpr
+	-gprclean -r -q -XLIBRARY_TYPE=$(@F) -Pgtkada.gpr
 	rm -rf obj/gnatcov-rts
-	rm -rf src/obj/gtkada/static/gtkada-gnatcov-instr
+	rm -rf .objs/gtkada/static/gtkada-gnatcov-instr
 	rm -rf gnatcov_traces
 	rm -rf gnatcov_report
 
@@ -190,22 +199,33 @@ force:
 # Coverage support #
 ####################
 
+# Statement coverage of the library by the testsuite, with GNATcoverage
+# ("gnatcov" must be on the PATH). To produce a report:
+#
+#    make coverage-test; make coverage-report
+#
+# then open gnatcov_report/html/index.html. The ";" lets the report be
+# made even when some tests fail. See "Coverage" in dev_guide.md.
+
 # Local gnatcov RTS
 obj/gnatcov-rts:
 # Create a local gnatcov RTS - do not do this in the gnatcov install prefix
 	gnatcov setup --prefix=$$(pwd)/obj/gnatcov-rts
-	rm -rf src/obj/gtkada/static/
+	rm -rf .objs/gtkada/static/
 
-# Instrumented sources
-src/obj/gtkada/static/gtkada-gnatcov-instr: obj/gnatcov-rts
+# Instrumented sources. Always re-instrument, so that edits to the sources
+# are not hidden behind stale instrumented copies: gnatcov leaves the
+# copies of unchanged sources alone, so this is cheap and recompiles
+# nothing.
+.objs/gtkada/static/gtkada-gnatcov-instr: obj/gnatcov-rts force
 	@echo "====== Building $(@F) libraries ====="
-	gnatcov instrument -XLIBRARY_TYPE=static -Psrc/gtkada.gpr \
+	gnatcov instrument -XLIBRARY_TYPE=static -Pgtkada.gpr \
 		--level=stmt \
 		--no-subprojects \
 	    --runtime-project $$(pwd)/obj/gnatcov-rts/share/gpr/gnatcov_rts.gpr
 
-coverage-build: src/gtkada-intl.adb src/obj/gtkada/static/gtkada-gnatcov-instr
-	gprbuild -j0 -p -g -O0 -Psrc/gtkada.gpr -XLIBRARY_TYPE=static \
+coverage-build: src/gtkada-intl.adb .objs/gtkada/static/gtkada-gnatcov-instr
+	gprbuild -j0 -p -g -O0 -Pgtkada.gpr -XLIBRARY_TYPE=static \
 	    --src-subdirs=gnatcov-instr \
 	    --implicit-with=$$(pwd)/obj/gnatcov-rts/share/gpr/gnatcov_rts.gpr
 
@@ -219,11 +239,15 @@ coverage-test: coverage-build
 
 coverage-report:
 # Create a report from the traces; use the HTML and Cobertura formats for
-# the report, and place it in a local directory.
+# the report, and place it in a local directory. Summarize the Cobertura
+# report as a plain-text table of the source files.
 	export GNATCOV_TRACE_FILE=$$(pwd)/gnatcov_traces/ && \
-	gnatcov coverage -P src/gtkada.gpr \
+	gnatcov coverage -P gtkada.gpr \
 	    --level=stmt \
 		--externally-built-projects \
 		--annotate=html,cobertura \
 		--output-dir gnatcov_report/ \
 		gnatcov_traces/
+	${PYTHON} testsuite/coverage_summary.py > gnatcov_report/summary.txt
+	@echo "Coverage report: $$(pwd)/gnatcov_report/html/index.html"
+	@echo "Per-file summary: $$(pwd)/gnatcov_report/summary.txt"

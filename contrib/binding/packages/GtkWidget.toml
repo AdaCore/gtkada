@@ -7,8 +7,22 @@ needs_merge = false
 pkg = "Gtk.Layout_Manager"
 limited = true
 
+[[extra.with_spec]]
+pkg = "Gtk.Snapshot"
+limited = true
+
+[[extra.with_spec]]
+pkg = "Gtk.Root"
+limited = true
+
 [[extra.with_body]]
 pkg = "Gtk.Layout_Manager"
+
+[[extra.with_body]]
+pkg = "Gtk.Snapshot"
+
+[[extra.with_body]]
+pkg = "Gtk.Root"
 
 #  Gtk.Event_Controller withs Gtk.Widget back, for Get_Widget. Break the
 #  cycle the same way: an incomplete view is all the spec needs here, since
@@ -20,161 +34,28 @@ limited = true
 [[extra.with_body]]
 pkg = "Gtk.Event_Controller"
 
-[[enum]]
-ctype = "GtkAlign"
-asbitfield = true # Since Align_Baseline_Fill == Align_Baseline
-# TRANSITION: review this
-
-##############
-# TRANSITION #
-##############
-
-# The following are deactivated until the corresponding packages
-# are bound.
-
-[[method]]
-id = "gtk_widget_get_tick_callback"
-bind = false
-
 [[method]]
 id = "gtk_widget_add_tick_callback"
-bind = false
 
-[[method]]
-id = "gtk_widget_add_tick_callback"
-bind = false
-
-[[method]]
-id = "gtk_widget_allocate"
-bind = false
-
-[[method]]
-id = "gtk_widget_compute_bounds"
-bind = false
-
-[[method]]
-id = "gtk_widget_compute_expand"
-bind = false
-
-[[method]]
-id = "gtk_widget_compute_point"
-bind = false
-
-[[method]]
-id = "gtk_widget_compute_transform"
-bind = false
+[[method.parameter]]
+name = "callback"
+allow_none = "0"
+# GTK requires a function to register a tick callback; the GIR leaves
+# this callback's nullability unannotated.
 
 [[method]]
 id = "gtk_widget_get_allocation"
-bind = false
 
-[[method]]
-id = "gtk_widget_get_color"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_cursor"
-bind = false
-
-[[method]]
-id = "gtk_widget_set_cursor"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_display"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_frame_clock"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_primary_clipboard"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_native"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_root"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_overflow"
-bind = false
-
-[[method]]
-id = "gtk_widget_set_overflow"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_size"
-bind = false
-
-[[method]]
-id = "gtk_widget_child_focus"
-bind = false
-
-[[method]]
-id = "gtk_widget_keynav_failed"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_direction"
-bind = false
-
-[[method]]
-id = "gtk_widget_set_direction"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_request_mode"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_state_flags"
-bind = false
-
-[[method]]
-id = "gtk_widget_set_state_flags"
-bind = false
-
-[[method]]
-id = "gtk_widget_unset_state_flags"
-bind = false
-
-[[method]]
-id = "gtk_widget_measure"
-bind = false
-
-[[method]]
-id = "gtk_widget_observe_children"
-bind = false
-
-[[method]]
-id = "gtk_widget_observe_controllers"
-bind = false
-
-[[method]]
-id = "gtk_widget_pick"
-bind = false
+[[method.parameter]]
+name = "allocation"
+ctype = "GdkRectangle"
 
 [[method]]
 id = "gtk_widget_size_allocate"
-bind = false
 
-[[method]]
-id = "gtk_widget_snapshot_child"
-bind = false
-
-[[method]]
-id = "gtk_widget_get_default_direction"
-bind = false
-
-[[method]]
-id = "gtk_widget_set_default_direction"
-bind = false
+[[method.parameter]]
+name = "allocation"
+ctype = "GdkRectangle*"
 
 ####################
 # Gtk3 definitions #
@@ -183,7 +64,6 @@ bind = false
 [[parameter]]
 name = "self"
 ada = "Widget"
-
 
 [[record]]
 ctype = "GtkRequisition"
@@ -240,11 +120,6 @@ bind = false
 id = "gtk_widget_get_clipboard"
 bind = false
 # in Gtk.Clipboard
-
-[[method]]
-id = "gtk_widget_get_settings"
-bind = false
-# in Gtk.Settings
 
 [[method]]
 id = "gtk_widget_modify_style"

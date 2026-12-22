@@ -1,4 +1,3 @@
-
 ------------------------------------------------------------------------------
 --                                                                          --
 --      Copyright (C) 1998-2000 E. Briot, J. Brobecker and A. Charlet       --
@@ -22,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Enums class
 
 pragma Warnings (Off, "*is already use-visible*");
 with Glib.GSlist;             use Glib.GSlist;
@@ -120,8 +120,8 @@ package Gtk.Enums is
    --
    --  If you want to get the image from the widget, you can only get the
    --  currently-stored representation; for instance, if the
-   --  gtk_image_get_storage_type returns Gtk.Enums.Image_Paintable, then you
-   --  can call gtk_image_get_paintable.
+   --  Gtk.Image.Get_Storage_Type returns Gtk.Enums.Image_Paintable, then you
+   --  can call Gtk.Image.Get_Paintable.
    --
    --  For empty images, you can request any storage type (call any of the
    --  "get" functions), but they will all return null values.
@@ -597,6 +597,35 @@ package Gtk.Enums is
    pragma Convention (C, Gtk_Wrap_Mode);
    --  Describes a type of line wrapping.
 
+   type Gtk_Constraint_Relation is (
+      Constraint_Relation_Le,
+      Constraint_Relation_Eq,
+      Constraint_Relation_Ge);
+   pragma Convention (C, Gtk_Constraint_Relation);
+   --  The relation between two terms of a constraint.
+
+   for Gtk_Constraint_Relation use (
+      Constraint_Relation_Le => -1,
+      Constraint_Relation_Eq => 0,
+      Constraint_Relation_Ge => 1);
+
+   type Gtk_Constraint_Attribute is (
+      Constraint_Attribute_None,
+      Constraint_Attribute_Left,
+      Constraint_Attribute_Right,
+      Constraint_Attribute_Top,
+      Constraint_Attribute_Bottom,
+      Constraint_Attribute_Start,
+      Constraint_Attribute_End,
+      Constraint_Attribute_Width,
+      Constraint_Attribute_Height,
+      Constraint_Attribute_Center_X,
+      Constraint_Attribute_Center_Y,
+      Constraint_Attribute_Baseline);
+   pragma Convention (C, Gtk_Constraint_Attribute);
+   --  The widget attributes that can be used when creating a
+   --  [classConstraint].
+
    type Gtk_Ordering is (
       Smaller,
       Equal,
@@ -613,6 +642,86 @@ package Gtk.Enums is
       Smaller => -1,
       Equal => 0,
       Larger => 1);
+
+   type Gtk_Constraint_Strength is (
+      Constraint_Strength_Weak,
+      Constraint_Strength_Medium,
+      Constraint_Strength_Strong,
+      Constraint_Strength_Required);
+   pragma Convention (C, Gtk_Constraint_Strength);
+   --  The strength of a constraint, expressed as a symbolic constant.
+   --
+   --  The strength of a [classConstraint] can be expressed with any positive
+   --  integer; the values of this enumeration can be used for readability.
+
+   for Gtk_Constraint_Strength use (
+      Constraint_Strength_Weak => 1,
+      Constraint_Strength_Medium => 1000,
+      Constraint_Strength_Strong => 1000000000,
+      Constraint_Strength_Required => 1001001000);
+
+   type Gtk_Overflow is (
+      Overflow_Visible,
+      Overflow_Hidden);
+   pragma Convention (C, Gtk_Overflow);
+   --  Defines how content overflowing a given area should be handled.
+   --
+   --  This is used in [methodGtk.Widget.set_overflow]. The
+   --  [propertyGtk.Widget:overflow] property is modeled after the CSS overflow
+   --  property, but implements it only partially.
+
+   type Gtk_Pick_Flags is mod 2 ** Integer'Size;
+   pragma Convention (C, Gtk_Pick_Flags);
+   --  Flags that influence the behavior of [methodWidget.pick].
+
+   Pick_Default : constant Gtk_Pick_Flags := 0;
+   Pick_Insensitive : constant Gtk_Pick_Flags := 1;
+   Pick_Non_Targetable : constant Gtk_Pick_Flags := 2;
+
+   type Gtk_Font_Rendering is (
+      Font_Rendering_Automatic,
+      Font_Rendering_Manual);
+   pragma Convention (C, Gtk_Font_Rendering);
+   --  Values for the [propertyGtk.Settings:gtk-font-rendering] setting that
+   --  influence how GTK renders fonts.
+
+   type Gtk_Align is mod 2 ** Integer'Size;
+   pragma Convention (C, Gtk_Align);
+   --  Controls how a widget deals with extra space in a single dimension.
+   --
+   --  Alignment only matters if the widget receives a "too large" allocation,
+   --  for example if you packed the widget with the
+   --  [propertyGtk.Widget:hexpand] property inside a [classBox], then the
+   --  widget might get extra space. If you have for example a 16x16 icon
+   --  inside a 32x32 space, the icon could be scaled and stretched, it could
+   --  be centered, or it could be positioned to one side of the space.
+   --
+   --  Note that in horizontal context `GTK_ALIGN_START` and `GTK_ALIGN_END`
+   --  are interpreted relative to text direction.
+   --
+   --  Baseline support is optional for containers and widgets, and is only
+   --  available for vertical alignment. `GTK_ALIGN_BASELINE_CENTER` and
+   --  `GTK_ALIGN_BASELINE_FILL` are treated similar to `GTK_ALIGN_CENTER` and
+   --  `GTK_ALIGN_FILL`, except that it positions the widget to line up the
+   --  baselines, where that is supported.
+
+   Align_Fill : constant Gtk_Align := 0;
+   Align_Start : constant Gtk_Align := 1;
+   Align_End : constant Gtk_Align := 2;
+   Align_Center : constant Gtk_Align := 3;
+   Align_Baseline_Fill : constant Gtk_Align := 4;
+   Align_Baseline : constant Gtk_Align := 4;
+   Align_Baseline_Center : constant Gtk_Align := 5;
+
+   type Gtk_Text_Buffer_Notify_Flags is mod 2 ** Integer'Size;
+   pragma Convention (C, Gtk_Text_Buffer_Notify_Flags);
+   --  Values for [callbackGtk.TextBufferCommitNotify] to denote the point of
+   --  the notification.
+
+   Before_Insert : constant Gtk_Text_Buffer_Notify_Flags := 1;
+   After_Insert : constant Gtk_Text_Buffer_Notify_Flags := 2;
+   Before_Delete : constant Gtk_Text_Buffer_Notify_Flags := 4;
+   After_Delete : constant Gtk_Text_Buffer_Notify_Flags := 8;
 
    ----------------------------
    -- Enumeration Properties --
@@ -822,9 +931,41 @@ package Gtk.Enums is
       new Generic_Internal_Discrete_Property (Gtk_Wrap_Mode);
    type Property_Gtk_Wrap_Mode is new Gtk_Wrap_Mode_Properties.Property;
 
+   package Gtk_Constraint_Relation_Properties is
+      new Generic_Internal_Discrete_Property (Gtk_Constraint_Relation);
+   type Property_Gtk_Constraint_Relation is new Gtk_Constraint_Relation_Properties.Property;
+
+   package Gtk_Constraint_Attribute_Properties is
+      new Generic_Internal_Discrete_Property (Gtk_Constraint_Attribute);
+   type Property_Gtk_Constraint_Attribute is new Gtk_Constraint_Attribute_Properties.Property;
+
    package Gtk_Ordering_Properties is
       new Generic_Internal_Discrete_Property (Gtk_Ordering);
    type Property_Gtk_Ordering is new Gtk_Ordering_Properties.Property;
+
+   package Gtk_Constraint_Strength_Properties is
+      new Generic_Internal_Discrete_Property (Gtk_Constraint_Strength);
+   type Property_Gtk_Constraint_Strength is new Gtk_Constraint_Strength_Properties.Property;
+
+   package Gtk_Overflow_Properties is
+      new Generic_Internal_Discrete_Property (Gtk_Overflow);
+   type Property_Gtk_Overflow is new Gtk_Overflow_Properties.Property;
+
+   package Gtk_Pick_Flags_Properties is
+      new Generic_Internal_Flags_Property (Gtk_Pick_Flags);
+   type Property_Gtk_Pick_Flags is new Gtk_Pick_Flags_Properties.Property;
+
+   package Gtk_Font_Rendering_Properties is
+      new Generic_Internal_Discrete_Property (Gtk_Font_Rendering);
+   type Property_Gtk_Font_Rendering is new Gtk_Font_Rendering_Properties.Property;
+
+   package Gtk_Align_Properties is
+      new Generic_Internal_Flags_Property (Gtk_Align);
+   type Property_Gtk_Align is new Gtk_Align_Properties.Property;
+
+   package Gtk_Text_Buffer_Notify_Flags_Properties is
+      new Generic_Internal_Flags_Property (Gtk_Text_Buffer_Notify_Flags);
+   type Property_Gtk_Text_Buffer_Notify_Flags is new Gtk_Text_Buffer_Notify_Flags_Properties.Property;
 
    ----------------------
    -- GtkAda additions --

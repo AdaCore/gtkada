@@ -122,6 +122,7 @@ package body Gtk.Alert_Dialog is
       Stub_GObject : Glib.Object.GObject_Record;
    begin
       Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+   exception when E : others => Process_Exception (E);
    end Internal_Gasync_Ready_Callback;
 
    package Type_Conversion_Gtk_Alert_Dialog is new Glib.Type_Conversion_Hooks.Hook_Registrator
@@ -184,7 +185,7 @@ package body Gtk.Alert_Dialog is
          (Self : System.Address) return chars_ptr_array_access;
       pragma Import (C, Internal, "gtk_alert_dialog_get_buttons");
    begin
-      return To_String_List (Internal (Get_Object (Self)).all);
+      return To_String_List (Internal (Get_Object (Self)));
    end Get_Buttons;
 
    -----------------------

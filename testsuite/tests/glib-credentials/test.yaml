@@ -1,0 +1,5 @@
+# Focused tests for Glib.Gcredentials.
+title: "Gcredentials"
+# Exclude GDBus modules from Windows
+control:
+    - ['SKIP', 'env.build.os.name != "linux"']

@@ -1,0 +1,128 @@
+# ============================================================
+#   GIODBusNodeInfo
+# ============================================================
+ada = "Glib.GDBus_Node_Infos"
+
+[[extra.with_spec]]
+pkg = "Interfaces.C.Pointers"
+use = false
+
+[[extra.with_spec]]
+pkg = "Glib.Error"
+
+[[extra.spec]]
+before = "GDBusNodeInfo"
+format = false
+text = '''   type Gdbus_Node_Info;
+   type Gdbus_Node_Info_Access is access all Gdbus_Node_Info
+     with Convention => C;
+   type Aliased_Gdbus_Node_Info_Access_Array is
+      array (Positive range <>) of aliased Gdbus_Node_Info_Access
+     with Convention => C;
+   package Gdbus_Node_Info_Array_Pointers is new Interfaces.C.Pointers
+     (Positive, Gdbus_Node_Info_Access,
+      Aliased_Gdbus_Node_Info_Access_Array, null);
+   subtype Gdbus_Node_Info_Array_Pointer is
+     Gdbus_Node_Info_Array_Pointers.Pointer;
+'''
+
+[[record]]
+ctype = "GDBusNodeInfo"
+
+[[record.field]]
+name = "nodes"
+type = "Gdbus_Node_Info_Array_Pointer"
+
+[[record.field]]
+name = "annotations"
+type = "Glib.GDBus_Annotation_Infos.Gdbus_Annotation_Info_Array_Pointer"
+
+[[record.field]]
+name = "interfaces"
+type = "Glib.GDBus_Interface_Infos.Gdbus_Interface_Info_Array_Pointer"
+
+
+
+[[method]]
+id = "g_dbus_node_info_new_for_xml"
+bind = false
+
+[[extra.spec]]
+format = false
+text = '''      procedure G_New_For_Xml
+      (Self     : out Gdbus_Node_Info_Access;
+       Xml_Data : UTF8_String;
+       Error    : out Glib.Error.GError);
+   --  Parses Xml_Data and returns a Glib.GDBus_Node_Infos.Gdbus_Node_Info
+   --  representing the data.
+   --  The introspection XML must contain exactly one top-level <node>
+   --  element.
+   --  Note that this routine is using a
+   --  [GMarkup][glib-Simple-XML-Subset-Parser.description]-based parser that
+   --  only accepts a subset of valid XML documents.
+   --  Since: gtk+ 2.26
+   --  @param Xml_Data Valid D-Bus introspection XML.
+   --  @param Error the return location for a recoverable error
+
+   function Gdbus_Node_Info_New_For_Xml
+      (Xml_Data : UTF8_String;
+       Error    : out Glib.Error.GError) return Gdbus_Node_Info_Access;
+   --  Parses Xml_Data and returns a Glib.GDBus_Node_Infos.Gdbus_Node_Info
+   --  representing the data.
+   --  The introspection XML must contain exactly one top-level <node>
+   --  element.
+   --  Note that this routine is using a
+   --  [GMarkup][glib-Simple-XML-Subset-Parser.description]-based parser that
+   --  only accepts a subset of valid XML documents.
+   --  Since: gtk+ 2.26
+   --  @param Xml_Data Valid D-Bus introspection XML.
+   --  @param Error the return location for a recoverable error
+'''
+
+[extra]
+body = '''
+   -------------------
+   -- G_New_For_Xml --
+   -------------------
+
+   procedure G_New_For_Xml
+      (Self     : out Gdbus_Node_Info_Access;
+       Xml_Data : UTF8_String;
+       Error    : out Glib.Error.GError)
+   is
+      function Internal
+         (Xml_Data  : Gtkada.Types.Chars_Ptr;
+          Acc_Error : access Glib.Error.GError) return Gdbus_Node_Info_Access;
+      pragma Import (C, Internal, "g_dbus_node_info_new_for_xml");
+      Acc_Error    : aliased Glib.Error.GError;
+      Tmp_Xml_Data : Gtkada.Types.Chars_Ptr := New_String (Xml_Data);
+   begin
+      Error := null;
+      Self  := Internal (Tmp_Xml_Data, Acc_Error'Access);
+      Error := Acc_Error;
+      Free (Tmp_Xml_Data);
+   end G_New_For_Xml;
+
+   ---------------------------------
+   -- Gdbus_Node_Info_New_For_Xml --
+   ---------------------------------
+
+   function Gdbus_Node_Info_New_For_Xml
+      (Xml_Data : UTF8_String;
+       Error    : out Glib.Error.GError) return Gdbus_Node_Info_Access
+   is
+      function Internal
+         (Xml_Data  : Gtkada.Types.Chars_Ptr;
+          Acc_Error : access Glib.Error.GError) return Gdbus_Node_Info_Access;
+      pragma Import (C, Internal, "g_dbus_node_info_new_for_xml");
+      Acc_Error    : aliased Glib.Error.GError;
+      Tmp_Xml_Data : Gtkada.Types.Chars_Ptr := New_String (Xml_Data);
+      Tmp_Return   : Gdbus_Node_Info_Access;
+   begin
+      Error := null;
+      Tmp_Return := Internal (Tmp_Xml_Data, Acc_Error'Access);
+      Error := Acc_Error;
+      Free (Tmp_Xml_Data);
+      return Tmp_Return;
+   end Gdbus_Node_Info_New_For_Xml;
+'''

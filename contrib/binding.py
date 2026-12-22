@@ -94,20 +94,21 @@ from __future__ import annotations
 from xml.etree.cElementTree import parse, Element, QName, tostring
 from adaformat import *
 import copy
+import textwrap
 from binding_gtkada import GtkAda, GtkAdaMethod
-from data import enums, interfaces, binding, manual_binding, user_data_params, callback_exceptions, destroy_data_params
+from data import enums, interfaces, binding, manual_binding, user_data_params, destroy_data_params
 import sys
 
 # type hints
-from typing import Any, Optional
+from typing import Optional
 
 # For parsing command line options
 from optparse import OptionParser
 
 # Python interpreter version check:
-# this script does not work with Python version < 3.7 !
+# this script does not work with Python version < 3.12
 
-MIN_PY = (3, 7)
+MIN_PY = (3, 12)
 if sys.version_info < MIN_PY:
     installed = ".".join(map(str, sys.version_info[0:2]))
     required = ".".join(map(str, MIN_PY[0:2]))
@@ -179,7 +180,7 @@ class GIR(object):
       ``name``; ``self.callbacks`` by Ada name; ``self.enums``,
       ``self.records`` and ``self.constants`` by C name;
       ``self.globals`` is a :class:`GlobalsBinder` holding namespace
-      ``<function>`` nodes by C identifier).
+      functions and type constructors by C identifier).
     * **Owner of the output Ada packages**, in
       ``self.packages`` (lower-cased Ada name to
       :class:`adaformat.Package`). ``self.ccode`` accumulates the C
@@ -331,7 +332,7 @@ class GIR(object):
 
         return self.interfaces[self.resolve_interface_name(name, namespace_name)]
 
-    def resolve_class_name(self, name, namespace_name=None):
+    def resolve_class_name(self, name, namespace_name=None, raise_error=True):
         """Resolve ``name`` to the C type of a known class-like entity.
 
         ``name`` can be a C type, a qualified GIR name, or a simple GIR name
@@ -357,6 +358,9 @@ class GIR(object):
             if normalized in self.classes:
                 return normalized
 
+        if not raise_error:
+            return None
+
         if "." in name:
             raise KeyError(
                 "Unknown class '%s', check `binding` in `data.py`" % name
@@ -364,10 +368,13 @@ class GIR(object):
 
         raise KeyError("Unable to resolve class '%s' to a known type" % name)
 
-    def klass(self, name, namespace_name=None):
+    def klass(self, name, namespace_name=None, raise_error=True):
         """Return the class-like object matching ``name``."""
-
-        return self.classes[self.resolve_class_name(name, namespace_name)]
+        n = self.resolve_class_name(name, namespace_name, raise_error);
+        if n is None:
+            return None
+        else:
+            return self.classes[n]
 
     def show_unbound(self):
         """Display the list of entities known in the GIR files, but that have
@@ -426,14 +433,18 @@ class GIR(object):
         """A debug form of element"""
         return tostring(element)
 
-    def get_package(self, name, ctype, doc=""):
+    def get_package(self, name, ctype, doc="", original_name=""):
         """Return a handle to an Ada package"""
         if not name.lower() in self.packages:
             pkg = self.packages[name.lower()] = Package(
-                name=name, doc=gtkada.get_pkg(ctype).get_doc()
+                name=name,
+                doc=gtkada.get_pkg(ctype).get_doc(),
+                original_name=original_name,
             )
         else:
             pkg = self.packages[name.lower()]
+            if original_name and not pkg.original_name:
+                pkg.original_name = original_name
 
         if doc:
             pkg.doc = [doc] + pkg.doc
@@ -445,21 +456,23 @@ class GIR(object):
         for pkg in self.packages.values():
             out.write(pkg.spec().encode("UTF-8"))
             out.write(b"\n")
-            out.write(pkg.body().encode("UTF-8"))
-            out.write(b"\n")
+            b = pkg.body().encode("UTF-8")
+            if len(b) != 0:
+                out.write(b)
+                out.write(b"\n")
 
         cout.write(self.ccode.encode("UTF-8"))
 
 
 class GlobalsBinder(object):
-    """Flat dictionary of namespace-level ``<function>`` GIR XML nodes,
+    """Flat dictionary of namespace-level functions and GIR constructors,
     keyed by C identifier.
 
     GIR exposes top-level (non-method) functions under
-    ``<namespace>/<function>``. ``GlobalsBinder`` collects all of them
-    across every parsed GIR file so that a TOML ``[[Pkg.function]]``
-    entry can resolve its ``id = "g_..."`` to the matching XML node and
-    bind the function inside an arbitrary Ada package.
+    ``<namespace>/<function>`` and constructors under their owning types.
+    ``GlobalsBinder`` collects both across every parsed GIR file so that
+    a TOML ``[[Pkg.function]]`` entry can resolve its ``id = "g_..."``
+    to the matching XML node and bind it inside an arbitrary Ada package.
     """
 
     def __init__(self, gir):
@@ -467,16 +480,19 @@ class GlobalsBinder(object):
         self.globals = dict()
 
     def add(self, node):
-        """Collect every ``<function>`` from ``node``'s namespace."""
+        """Collect namespace functions and constructors of their types."""
         k = "{%(uri)s}namespace/{%(uri)s}function" % {"uri": uri}
         all = node.findall(k)
+        all += node.findall(
+            "{%(uri)s}namespace/*/{%(uri)s}constructor" % {"uri": uri}
+        )
         if all is not None:
             for c in all:
                 id = c.get(cidentifier)
                 self.globals[id] = c
 
     def get_function(self, id):
-        """Return the XML node corresponding to a global function"""
+        """Return the XML node for a namespace function or constructor."""
         return self.globals[id]
 
 
@@ -494,9 +510,8 @@ def _get_clean_doc(node):
 
 def _get_type(
     nodeOrType,
-    allow_access=True,
     allow_none=False,
-    transfer_ownership=False,
+    transfer_ownership="none",
     userecord=True,
     pkg=None,
 ):
@@ -506,8 +521,6 @@ def _get_type(
        * an instance of CType, which is returned as is.
        * An XML node from which the information is gathered.
 
-    `allow_access' should be False if "access Type" parameters should
-    not be allowed, and an explicit type is needed instead.
     `allow_none': see doc for CType.
     `pkg' is used to add with statements, if specified
     """
@@ -520,34 +533,11 @@ def _get_type(
             cname=nodeOrType,
             userecord=userecord,
             transfer_ownership=transfer_ownership,
-            allow_access=allow_access,
             allow_none=allow_none,
             pkg=pkg,
         )
 
     else:
-        t = nodeOrType.find(ntype)
-        if t is not None:
-            if t.get("name") == "none":
-                return None
-
-            ctype_name = t.get(ctype_qname)
-            const = False
-            if ctype_name:
-                if "const " in ctype_name:
-                    ctype_name = ctype_name.replace("const ", "")
-                    const = True
-            return naming.type(
-                name=t.get("name"),
-                cname=ctype_name,
-                userecord=userecord,
-                transfer_ownership=transfer_ownership,
-                allow_access=allow_access,
-                allow_none=allow_none,
-                pkg=pkg,
-                const=const,
-            )
-
         a = nodeOrType.find(narray)
         if a is not None:
             t = a.find(ntype)
@@ -568,8 +558,28 @@ def _get_type(
                     transfer_ownership=transfer_ownership,
                     allow_none=allow_none,
                     userecord=userecord,
-                    allow_access=allow_access,
                 )
+
+        t = nodeOrType.find(ntype)
+        if t is not None:
+            if t.get("name") == "none":
+                return None
+
+            ctype_name = t.get(ctype_qname)
+            const = False
+            if ctype_name:
+                if "const " in ctype_name:
+                    ctype_name = ctype_name.replace("const ", "")
+                    const = True
+            return naming.type(
+                name=t.get("name"),
+                cname=ctype_name,
+                userecord=userecord,
+                transfer_ownership=transfer_ownership,
+                allow_none=allow_none,
+                pkg=pkg,
+                const=const,
+            )
 
         a = nodeOrType.find(nvarargs)
         if a is not None:
@@ -614,6 +624,8 @@ class SubprogramProfile(object):
 
     * ``callback_param``: list of indices of the callback parameters.
       Empty list means "no callback".
+    * ``callback_scope``: GIR lifetime of the callback (``call``, ``async``
+      or ``notified``). Only single-callback bindings are supported.
     * ``user_data_param``: index of the closure/user-data parameter,
       or ``-1`` when the callback has no user-data.
     * ``destroy_param``: index of the destroy-notify parameter, or
@@ -635,6 +647,7 @@ class SubprogramProfile(object):
         # and generate an Ada generic
 
         self.callback_param: list[int] = []  # indexes of the callback parameter
+        self.callback_scope: str = ""
         self.user_data_param: int = -1  # index of the "user data" parameter
         self.destroy_param: int = -1  # index of the parameter to destroy data
 
@@ -874,7 +887,7 @@ class SubprogramProfile(object):
                 if gtktype is not None:
                     # take in account type set in *.toml file
                     if isinstance (gtktype, CType):
-                       gtktype = gtktype.as_ada_param(pkg)
+                        gtktype = gtktype.as_ada_param(pkg)
                     t = naming.type(
                         name=name,
                         cname=gtktype,
@@ -980,6 +993,151 @@ class SubprogramProfile(object):
         for p in self.params:
             p.default = None
 
+    def _wrap_stmt(
+        self,
+        stmt: str,
+        success: bool=True
+    ) -> list[str]:
+
+        wrapped_return = []
+        if self.throws:
+            op = '=' if success else '/='
+            wrapped_return = [
+                f"if Error {op} null then ",
+                stmt,
+                "end if;"
+            ]
+        else:
+            wrapped_return = [stmt]
+        return wrapped_return
+
+
+    def _wrap_var_return(
+        self,
+        call_obj: CodeCall,
+        return_type: CType,
+        returnvar: str
+    ) -> list[str]:
+        wrapped_return = []
+        if (
+            not self.throws
+            or return_type.ada == "Boolean"
+        ):
+            wrapped_return.append(f"return {returnvar};")
+            return wrapped_return
+
+        if isinstance(return_type, (UTF8, UTF8_List)):
+            null_val = return_type.null_value
+
+            # If we need to a free a temporary variable,
+            # returnvar will already have the free call embedded
+            # but we need to add it explicitly for null_val
+
+            if return_type.transfer_ownership != "none" and call_obj.tmpvars:
+                cleanup_func = 'g_strfreev (%s);'
+                if isinstance(return_type, UTF8):
+                    cleanup_func = return_type.cleanup
+                elif return_type.transfer_ownership == "container":
+                    cleanup_func = 'Gtkada.Bindings.g_free (%s);'
+
+                # Work one step backwards:
+                # Subprogram.call will append a temporary variable
+                # when return_type requires freeing
+                # => get last variable
+                tmp_return = call_obj.tmpvars[-1].name
+                cleanup = cleanup_func % tmp_return
+                wrapped_return += [
+                        "if Error = null then",
+                        f"return {returnvar};",
+                        "else",
+                        cleanup,
+                        f"return {null_val};",
+                        "end if;"
+                    ]
+            else:
+                wrapped_return += [
+                    'return',
+                    '(if Error = null then',
+                    returnvar,
+                    'else',
+                    null_val,
+                    ');'
+                ]
+        elif return_type.null_name():
+            # This relies on the interface generate method emitting this:
+            # Null_{typename} : constant {typename} := {typename} (Null_Interface);
+            wrapped_return += [
+                'return',
+                '(if Error = null then',
+                returnvar,
+                'else',
+                return_type.null_name(),
+                ');'
+            ]
+        elif isinstance (return_type, (GObject, Proxy, Enum)):
+            wrapped_return.append(f"return {returnvar};")
+
+        else:
+            # Emit incorrect code FOR NOW
+            return_stmt = f"return {returnvar}; -- FIXME ({return_type.ada} : {return_type.__class__})"
+            wrapped_return.append (return_stmt)
+        return wrapped_return
+
+    def _build_return_stmt(
+        self,
+        cname: str,
+        subp_call: CodeCall,
+    ) -> list[str]:
+        """
+        Check for function or procedure return values.
+        Add any memory free calls required,
+        and wrap in error checks if necessary.
+        """
+
+        # Wire up call components
+        ret_stmt = subp_call.precall
+        if subp_call.call:
+            ret_stmt.append (subp_call.call + ';')
+        ret_stmt += subp_call.postcall
+        ret_stmt += subp_call.freecall
+
+        retvar = subp_call.returnvar
+        ret_as_param = self.gtkmethod.return_as_param() if self.gtkmethod else None
+
+        # procedure: write return value to a location
+        if ret_as_param is not None:
+            assert (
+                subp_call.returnvar is not None
+            ), "Must have a return value in %s => %s" % (cname, subp_call)
+            assign_stmt = f"{ret_as_param} := {subp_call.returnvar};"
+            ret_stmt += self._wrap_stmt(assign_stmt)
+
+        # function: wrap a return statement
+        elif retvar and self.returns:
+
+            if (self.throws
+                and isinstance(self.returns, (GObject, Proxy))
+                and not self.returns.null_name()):
+                var_return = "Return_Obj"
+                assign_stmt = f"{var_return} := {retvar};"
+
+                var = Local_Var(
+                        name=var_return,
+                        type=self.returns.ada,
+                        default=self.gtkmethod.default_return() if self.gtkmethod else "",
+                      )
+                var.force_default()
+
+                subp_call.tmpvars.insert(0, var)
+                ret_stmt += self._wrap_stmt (assign_stmt)
+                ret_stmt.append (f'return {var_return};')
+            else:
+                ret_stmt += self._wrap_var_return(
+                    subp_call,
+                    self.returns,
+                    retvar)
+        return ret_stmt
+
     def subprogram(
         self,
         name: str,
@@ -988,6 +1146,8 @@ class SubprogramProfile(object):
         code: list[str] = [],
         convention: Optional[str] = None,
         lang: str = "ada",
+        indent : int = 3,
+        catch_exception: bool = False,
     ) -> Subprogram:
         """Return an instance of Subprogram with the corresponding profile.
         lang is one of "ada", "c->ada" or "ada->c".
@@ -1006,6 +1166,8 @@ class SubprogramProfile(object):
             lang=lang,
             local_vars=local_vars,
             code=code,
+            indent=indent,
+            catch_exception=catch_exception,
         )
         subp.convention = convention or self.gtkmethod.convention()
 
@@ -1077,7 +1239,6 @@ class SubprogramProfile(object):
                 "Invalid value for direction: '%s'" % direction
             )
 
-            allow_access = not default
             allow_none = gtkparam.allow_none(girnode=p) or default == "null"
             nodeOrType = gtkparam.get_type(pkg=pkg) or p
 
@@ -1085,9 +1246,16 @@ class SubprogramProfile(object):
                 nodeOrType=nodeOrType,
                 allow_none=allow_none,
                 userecord=default != "null",
-                allow_access=allow_access,
                 pkg=pkg,
             )
+
+            if isinstance(type, Callback):
+                # Many GIR callbacks omit allow-none even when NULL is valid
+                # (for example, clearing a default sort function). Preserve
+                # their nullable profiles unless null is explicitly excluded.
+                type.allow_none = (
+                    gtkparam.allow_none(girnode=p, default="1") or default == "null"
+                )
 
             if type is None:
                 if nodeOrType.find(nvarargs) is not None:
@@ -1106,17 +1274,17 @@ class SubprogramProfile(object):
                 or p.get("closure", "") != ""
             ):
 
-                # "async" means a callback with no closure. As a special case,
-                # we ignore it for destroy callbacks, since they are already
-                # handled specially.
+                # "async" callbacks keep their closure until completion.
+                # Ignore destroy callbacks, which are handled separately.
 
                 if (
                     p.get("scope") != "async"
                     or type.ada != "Glib.G_Destroy_Notify_Address"
                 ):
                     self.callback_param.append(p_index)
+                    self.callback_scope = p.get("scope", "")
                     self.user_data_param = int(p.get("closure", "-1"))
-                    self.destroy_param = int(p.get("destroy", "-1")) - 1
+                    self.destroy_param = int(p.get("destroy", "-1"))
 
             is_allocated = (
                 gtkparam.get_caller_allocates() or p.get("caller-allocates", None)
@@ -1125,6 +1293,19 @@ class SubprogramProfile(object):
             ownership = (
                 gtkparam.get_transfer_ownership() or p.get("transfer-ownership", "none")
             ) == "full"
+
+            if isinstance(type, UTF8) and direction != "in" and not is_allocated:
+                # C chooses the length of a char** result. A fixed-length
+                # UTF8_String cannot receive it, even through an access value.
+                # Keep optional outputs nullable, and free owned C strings
+                # after copying them into the unbounded Ada value.
+                type = UTF8_Output()
+                type.allow_none = allow_none
+                type.transfer_ownership = "full" if ownership else "none"
+                if default == '""':
+                    default = type.null_value
+                if pkg:
+                    type.add_with(pkg)
 
             if direction == "inout":
                 c_mode = "in out"
@@ -1199,18 +1380,12 @@ class SubprogramProfile(object):
                 if self.returns_doc:
                     self.returns_doc = "@return %s" % self.returns_doc
 
-        owner = ""
         ownership = gtkmethod.transfer_ownership(ret)
-        if ownership:
-            owner = "full"
-        else:
-            owner = "none"
         result = None
 
         if returns is None:
             result = _get_type(
                 ret,
-                allow_access=False,
                 pkg=pkg,
                 transfer_ownership=ownership,
             )
@@ -1225,7 +1400,7 @@ class SubprogramProfile(object):
             if self.returns_doc != "":
                 if not self.returns_doc.endswith("."):
                     self.returns_doc += "."
-                self.returns_doc += " Has transfer-ownership='%s'." % owner
+                self.returns_doc += " Has transfer-ownership='%s'." % ownership
 
         return result
 
@@ -1297,8 +1472,9 @@ class GIRClass(object):
         self.is_fundamental = False
         self.has_ref = False
         self.has_unref = False
-        # process only Gtk* fundamental classes only
-        if self.ctype is not None and self.ctype.startswith("Gtk"):
+        # process only Gtk* Gsk* fundamental classes only
+        if self.ctype is not None and (
+            self.ctype.startswith("Gtk") or self.ctype.startswith("Gsk")):
             self.is_parent_fundamental = self.node.get(glib_fundamental) == "1"
             if self.is_parent_fundamental:
                 if self.node.get("parent", None) is None:
@@ -1390,6 +1566,12 @@ class GIRClass(object):
 
         pkg = "%s.%s" % (pkg, n)
         naming.add_girname(girname=n, ctype=self.ctype)
+        if self.is_interface and self.namespace_name:
+            # Properties may use the qualified GIR name without a c:type.
+            naming.add_girname(
+                girname="%s.%s" % (self.namespace_name, self.node.get("name")),
+                ctype=self.ctype,
+            )
 
         if has_toplevel_type:
             ctype = self.ctype
@@ -1527,7 +1709,7 @@ class GIRClass(object):
         node: GIRNode,
         cname: str,
         gtkmethod: GtkAdaMethod,
-        profile: Optional[SubprogramProfile] = None,
+        profile: SubprogramProfile,
         showdoc: bool = True,
         adaname: Optional[str] = None,
         ismethod: bool = False,
@@ -1541,7 +1723,7 @@ class GIRClass(object):
         attribute of `node'.
         `profile' is an instance of SubprogramProfile
         """
-        assert profile is None or isinstance(profile, SubprogramProfile)
+        assert isinstance(profile, SubprogramProfile)
 
         if profile.has_varargs() and gtkmethod.get_param("varargs").node is None:
             naming.add_cmethod(cname, cname)  # Avoid warning later on.
@@ -1628,100 +1810,9 @@ class GIRClass(object):
                 values=internal_values,
             )
 
-            subp_code = execute.precall
-            if execute.call:
-                subp_code.append (execute.call + ';')
-            subp_code += execute.postcall + execute.freecall
-
-            # procedure: write return value to a location
-            if ret_as_param is not None:
-                assert (
-                    execute.returnvar is not None
-                ), "Must have a return value in %s => %s" % (cname, execute)
-                assign_return = f"{ret_as_param} := {execute.returnvar};"
-                if profile.throws:
-                    subp_code += [
-                        "if Error = null then",
-                        assign_return,
-                        "end if;"
-                    ]
-                else:
-                    subp_code.append (assign_return)
-            # function: add a return statement
-            elif execute.returnvar:
-
-                # Abort early if an error is reported
-                # without writing to the return value
-                # EXCEPT if return type is bool
-                # => then this is directly tied to success or failure
-
-                if profile.throws and profile.returns.ada != 'Boolean':
-                    if isinstance(profile.returns, (GObject, Proxy)):
-                        var_return = "Return_Obj"
-                        assign_return = f"{var_return} := {execute.returnvar};"
-
-                        local_vars.append(Local_Var(name=var_return,
-                                                    type=profile.returns.ada,
-                                                    default=profile.returns.null_name()))
-
-                        subp_code += ["if Error = null then",
-                                    assign_return,
-                                    "end if;",
-                                    f"return {var_return};"]
-                    elif isinstance(profile.returns, (UTF8, UTF8_List)):
-                        null_val = profile.returns.null_value
-
-                        # If we need to a free a temporary variable,
-                        # execute.returnvar will already have the free call embedded
-                        # but we need to add it explicitly for null_val
-
-                        if profile.returns.transfer_ownership and execute.tmpvars:
-                            cleanup_func = profile.returns.cleanup if isinstance(profile.returns, UTF8) else 'g_strfreev (%s);'
-
-                            # Work one step backwards:
-                            # Subprogram.call will append a temporary variable
-                            # when profile.returns requires freeing => this is the one
-                            # TODO do something better in future.
-                            # This might get complicated if a subprogram takes multiple string inputs
-                            tmp_return = execute.tmpvars[-1].name
-                            cleanup = cleanup_func % tmp_return
-                            subp_code += [
-                                    "if Error = null then",
-                                    f"return {execute.returnvar};",
-                                    "else",
-                                    cleanup,
-                                    f"return {null_val};",
-                                    "end if;"
-                                ]
-                        else:
-                            subp_code += [
-                                'return',
-                                '(if Error = null then',
-                                execute.returnvar,
-                                'else',
-                                null_val,
-                                ');'
-                            ]
-                    elif isinstance(profile.returns, Interface):
-                        # This relies on the interface generate method emitting this:
-                        # Null_{typename} : constant {typename} := {typename} (Null_Interface);
-                        subp_code += [
-                            'return',
-                            '(if Error = null then',
-                            execute.returnvar,
-                            'else',
-                            profile.returns.null_name(),
-                            ');'
-                        ]
-                    else:
-                        # Emit incorrect code FOR NOW
-                        return_stmt = f"return {execute.returnvar}; -- FIXME"
-                        subp_code.append (return_stmt)
-
-                else:
-                    return_stmt = f"return {execute.returnvar};"
-                    subp_code.append (return_stmt)
+            ret_stmt = profile._build_return_stmt(cname, execute)
             local_vars += execute.tmpvars
+            subp_code = ret_stmt
 
         subp = profile.subprogram(
             name=adaname, showdoc=showdoc, local_vars=local_vars, code=subp_code
@@ -1803,15 +1894,7 @@ class GIRClass(object):
             :return: the code for the Ada function's body
             """
 
-            values_if_null = copy.deepcopy(values)
-            values_if_null[cb.name.lower()] = "System.Null_Address"
-            if user_data is not None:
-                values_if_null[user_data.lower()] = "System.Null_Address"
             postcall_code: str = "".join(call)
-
-            # Code if no user data supplied
-            null_cbk_data = gtk_func.call(in_pkg=self.pkg, extra_postcall=postcall_code, values=values_if_null)
-            null_cbk = gtk_func.call_to_string(null_cbk_data, lang="ada->c").strip()
 
             # Code if user data supplied
             data_call = gtk_func.call(in_pkg=self.pkg, extra_postcall=postcall_code, values=values)
@@ -1823,6 +1906,16 @@ class GIRClass(object):
             data_cbk = "\n".join([user_data_setup, data_cbk_body, user_data_cleanup]).strip()
             if return_val is not None:
                 data_cbk += f"return {return_val};"
+            if not cb.type.allow_none:
+                return data_cbk, tmp_data
+
+            values_if_null = copy.deepcopy(values)
+            values_if_null[cb.name.lower()] = "System.Null_Address"
+            if user_data is not None:
+                values_if_null[user_data.lower()] = "System.Null_Address"
+            null_cbk_data = gtk_func.call(in_pkg=self.pkg, extra_postcall=postcall_code, values=values_if_null)
+            null_cbk = gtk_func.call_to_string(null_cbk_data, lang="ada->c").strip()
+
             return (
                 """if %s = null then
    %s
@@ -1840,22 +1933,32 @@ end if;"""
         cb_type_name = naming.type(name=cb.type.ada, cname=cbname).ada
         funcname = base_name(cb_type_name)
 
-        destroy = profile.find_param(destroy_data_params)
+        # GIR indices identify the callback's destroy notifier regardless of
+        # its name. Fall back to naming conventions for unannotated APIs.
+        destroy_param = profile.callback_destroy()
+        destroy = (
+            destroy_param.name.lower()
+            if destroy_param is not None
+            else profile.find_param(destroy_data_params)
+        )
 
-        # Compute the profile of the callback (with all its arguments)
-        try:
-            cb_gir_node = self.gir.callbacks[cb.type.ada]
-        except:
-            raise Exception("No GIR node for %s in callback %s" % (cb.type.ada, cname))
+        # A generic C callback type such as GCallback has no fixed ABI.
+        # Prefer a package-local GIR callback supplied by the overrides,
+        # which describes the signature required by this context.
+        cb_gir_node = next(
+            (node for node in self.node.findall(ncallback)
+             if naming.case(node.get(ctype_qname, "")) == cbname),
+            None,
+        )
+        if cb_gir_node is None:
+            try:
+                cb_gir_node = self.gir.callbacks[cb.type.ada]
+            except KeyError:
+                raise Exception("No GIR node for %s in callback %s" % (cb.type.ada, cname))
 
         cbgtk = self.gtkpkg.get_method(cbname)
 
         cb_profile = SubprogramProfile.parse(cb_gir_node, gtkmethod=cbgtk, pkg=self.pkg)
-        # Override callbacks that require special handling
-        if cbname in callback_exceptions:
-            cb_profile.user_data_param = 0
-            cb_profile.add_param (cb_profile.user_data_param,
-                                  Parameter("Data", "System.Address"))
 
         user_data = profile.callback_user_data()
         cb_user_data = cb_profile.find_param(user_data_params)
@@ -1922,6 +2025,7 @@ end if;"""
                     in_spec=False,
                 )
 
+                manual = self.gtkpkg.get_method("Internal_%s" % funcname, True)
                 ada_func = copy.deepcopy(subp)
 
                 if ada_func.plist:
@@ -1930,22 +2034,40 @@ end if;"""
                     ada_func.name = "Func.all"
 
                 ada_func_call = ada_func.call(in_pkg=self.pkg, lang="c->ada")
-                body_cb = cb_profile.subprogram(
-                    name="Internal_%s" % funcname,
-                    local_vars=[
-                        Local_Var(
-                            "Func",
-                            "constant %s" % funcname,
-                            "To_%s (%s)" % (funcname, cb_user_data),
-                        )
-                    ]
-                    + ada_func_call.tmpvars,
-                    lang="c->ada",
-                    code=[ada_func.call_to_string(ada_func_call, lang="c->ada")],
-                )
+
+                if manual is None:
+                    catch_exception = False
+                    code = ada_func.call_to_string(ada_func_call, lang="c->ada")
+                    if cb_profile.returns is None:
+                        # free_on_completion already has exception handler
+                        # and, for now, do not cover callbacks that return something
+                        catch_exception = True
+                        self.pkg.add_with("Gtkada.Bindings", specs=False)
+
+                    body_cb = cb_profile.subprogram(
+                        name="Internal_%s" % funcname,
+                        local_vars=[
+                            Local_Var(
+                                "Func",
+                                "constant %s" % funcname,
+                                "To_%s (%s)" % (funcname, cb_user_data),
+                            )
+                        ]
+                        + ada_func_call.tmpvars,
+                        lang="c->ada",
+                        code=code,
+                        catch_exception=catch_exception,
+                    )
+                else:
+                    body_cb = cb_profile.subprogram(
+                        name="Internal_%s" % funcname,
+                        lang="c->ada",
+                    )
+                    body_cb.set_body(manual.get_body())
                 body_cb.convention = "C"
                 body_cb.doc = []
                 section.add(body_cb, in_spec=False)
+
 
         # The gtk C function, with all parameters.
         # This will be used to generate the "Internal" nested subprogram.
@@ -2008,17 +2130,19 @@ end if;"""
         # Now create a generic package that will provide access to
         # user_data. The function can no longer be a primitive operation of the
         # object, since it is in a nested package.
-        # It is possible that the function doesn't accept a user data in fact
-        # (for instance when scope="async"). In this case, no need for a
-        # generic package.
+        # If the callback has no user data, no generic package is needed.
 
         user_data2 = cb_profile.find_param(user_data_params)
+        free_on_completion = (
+            profile.callback_scope == "async"
+            and profile.callback_destroy() is None
+        )
 
         # If we have no "destroy" callback, any memory allocated by
-        # User.Build would be leaked, so we don't emit a binding in
-        # that case. Some functions however don't need to keep the
-        # data alive after they return, and are exempted from this
-        # check explicitly.
+        # Users.Build would be leaked unless the callback scope determines
+        # when to release it. Keep the existing set of generic bindings;
+        # some need their data only during the call, while async callbacks
+        # release it on completion.
         bind_user_data = (
             profile.callback_destroy() is not None
             or "_for" in cname
@@ -2070,27 +2194,61 @@ end if;"""
 
             values = {user_data2.lower(): "D.Data.all"}
             user_cb = cb_profile2.subprogram(name="To_%s (D.Func)" % funcname)
-            user_cb_call = user_cb.call(
-                in_pkg=self.pkg,
-                lang="c->ada",
-                extra_postcall="".join(call),
-                values=values,
-            )
+            if free_on_completion:
+                fr = f"Users.Free_Data ({user_data2});"
+                user_cb_call = user_cb.call(
+                    in_pkg=self.pkg,
+                    lang="c->ada",
+                    extra_postcall="".join(call)
+                    + fr + " exception when E : others => "
+                    + fr + " Process_Exception (E); end",
+                    values=values,
+                    extra_precall="begin\n"
+                )
+                indent = 6
+            else:
+                user_cb_call = user_cb.call(
+                    in_pkg=self.pkg,
+                    lang="c->ada",
+                    extra_postcall="".join(call),
+                    values=values,
+                )
+                indent = 3
 
-            internal_cb = cb_profile.subprogram(
-                name="Internal_Cb",
-                local_vars=[
-                    Local_Var(
-                        "D",
-                        "constant Users.Internal_Data_Access",
-                        "Users.Convert (%s)" % user_data2,
-                    )
-                ]
-                + user_cb_call.tmpvars,
-                convention="C",
-                lang="c->ada",
-                code=[user_cb.call_to_string(user_cb_call, lang="c->ada")],
-            )
+            manual = self.gtkpkg.get_method("%s_User_Data.Internal_Cb" % adaname, True)
+            catch_exception = False
+            if manual is None:
+                code = user_cb.call_to_string(user_cb_call, lang="c->ada")
+                if not free_on_completion and cb_profile2.returns is None:
+                    # free_on_completion already has exception handler
+                    # and, for now, do not cover callbacks that return something
+                    catch_exception = True
+                    self.pkg.add_with("Gtkada.Bindings", specs=False)
+
+                internal_cb = cb_profile.subprogram(
+                    name="Internal_Cb",
+                    local_vars=[
+                        Local_Var(
+                            "D",
+                            "constant Users.Internal_Data_Access",
+                            "Users.Convert (%s)" % user_data2,
+                        )
+                    ]
+                    + user_cb_call.tmpvars,
+                    convention="C",
+                    lang="c->ada",
+                    code=code,
+                    indent=indent,
+                    catch_exception=catch_exception,
+                )
+            else:
+                internal_cb = cb_profile.subprogram(
+                    name="Internal_Cb",
+                    convention="C",
+                    lang="c->ada",
+                    indent=indent,
+                )
+                internal_cb.set_body(manual.get_body())
             sect2.add(internal_cb, in_spec=False)
 
             values = {
@@ -2103,10 +2261,12 @@ end if;"""
             full_profile.set_class_wide()
             if destroy is not None:
                 full_profile.remove_param([destroy])
-            full_profile.replace_param(cb.name, funcname)
+            user_cb_type = cb.type.copy()
+            user_cb_type.set_ada_name(funcname)
+            full_profile.replace_param(cb.name, user_cb_type)
             full_profile.replace_param(user_data, "User_Data_Type")
 
-            if profile.callback_destroy() is None:
+            if profile.callback_destroy() is None and not free_on_completion:
                 c_call = call_to_c(
                     gtk_func,
                     values,
@@ -2167,59 +2327,123 @@ end if;"""
         c: GIRNode,
         cname: str,
         gtkmethod: GtkAdaMethod,
-        profile: Optional[SubprogramProfile] = None,
+        profile: SubprogramProfile,
     ):
         """Emit the Ada constructors for a single GIR ``<constructor>``
         node. For ``GObject``-derived types we emit a ``Gtk_New``
         procedure plus an ``Initialize`` primitive, and for
         boxed/proxy types a single ``Gtk_New`` procedure. In every
         case we also emit the equivalent function form (named
-        ``<Type>_<Suffix>``).
+        ``<Type>_<Suffix>``). Constructors marked ``polymorphic`` in the
+        TOML look up the returned pointer's Ada wrapper, so that it has
+        the Ada type of the object C returned, and get no ``Initialize``.
         """
 
-        def constructor_code(
-            call: CodeCall, selfname: str = "Self", guard: str = "", function: bool = False,
-            throws: bool = False
-        ) -> list[str]:
-            """Build the ``code`` list for a Gtk_New/Initialize-style
-            constructor from a CodeCall, unifying the
-            is_gobject/is_boxed/proxy shapes that would otherwise each
-            hand-build their own code string.
+        def to_constructor(
+            name: str,
+            profile: SubprogramProfile,
+            internal: CodeCall,
+            extra_params: list[Parameter] = [],
+            extra_locals: list[Local_Var] = [],
+            returns: Optional[CType] = None,
+            selfname: str = "Self",
+            guard: str = "",
+            extra_doc: str = "",
+            polymorphic: bool = False,
+        ) -> Subprogram:
             """
-            constructor = ""
-            if call.returnvar:
+            Build constructor with necessary checks and overrides
+            """
+
+            # Override return type so _wrap_var_return picks it up
+            new_profile = copy.deepcopy(profile)
+            new_profile.params = extra_params + (new_profile.params or [])
+            if extra_doc != "":
+                new_profile.doc += ["\n" + extra_doc]
+            new_profile.returns = returns
+            if isinstance(returns, AdaType):
+                # Override Python class so that _build_return_stmt can parse
                 if self.is_gobject:
-                    constructor = "Set_Object (%s, %s);" % (selfname, call.returnvar)
+                    new_profile.returns = GObject(returns.ada)
+                elif self.is_proxy or self.is_boxed:
+                    new_profile.returns = Proxy(returns.ada)
+                elif self.is_interface:
+                    new_profile.returns = Interface(returns.ada)
+
+            # Define object init
+            constructor = ""
+            if internal.returnvar:
+                if self.is_gobject and not polymorphic:
+                    constructor = "Set_Object (%s, %s);" % (
+                        selfname,
+                        internal.returnvar,
+                    )
+                elif self.is_gobject:
+                    # A polymorphic constructor may return a subtype (or an
+                    # existing singleton). Use the same wrapper lookup as
+                    # ordinary GObject-valued functions, rather than
+                    # attaching the pointer to a newly allocated base record.
+                    conversion = GObject(selftypename).convert_from_c()
+                    extra_locals = extra_locals + conversion.tmp_vars
+                    constructor = "%s := %s;" % (
+                        selfname,
+                        conversion.conversion % {"var": internal.returnvar},
+                    )
                 elif self.is_boxed:
-                    constructor = "%s.Set_Object (%s);" % (selfname, call.returnvar)
+                    constructor = "%s.Set_Object (%s);" % (selfname, internal.returnvar)
                 else:
-                    constructor = "%s := %s;" % (selfname, call.returnvar)
+                    constructor = "%s := %s;" % (selfname, internal.returnvar)
 
+            # Wire up calls
+            body = internal.precall
+            if internal.call is not None:
+                body.append(internal.call.rstrip(";") + ";")
+            body += internal.postcall
 
-            # Wrap Internal call in checks
-            if constructor and throws:
-                constructor = " ".join(['if Error = null then',constructor,'end if;'])
-
-            body = list(call.precall)
-            if call.call is not None:
-                body.append(call.call + ";")
-            body += call.postcall
+            # Do we set Self through assignment or return?
             if constructor:
-                body.append(constructor)
+                body += new_profile._wrap_stmt(constructor)
+                if polymorphic and new_profile.throws:
+                    body += new_profile._wrap_stmt(
+                        "%s := null;" % selfname, success=False
+                    )
+            elif new_profile.throws:
+                null_val = 'null'
+                if 'null_name' in self._subst:
+                    null_val = self._subst['null_name']
+                null_asmt = [
+                    f'{selfname}.Deallocate;',
+                    f'{selfname} := {null_val};']
+                
+                body += new_profile._wrap_stmt('\n'.join(null_asmt), success=False)
 
-            freecall = list(call.freecall)
-
-            if guard:
+            if guard and body:
                 body = ["if %s then" % guard] + body + ["end if;"]
 
-            body += freecall
+            body += internal.freecall
 
-            if function:
-                body.append("return %s;" % selfname)
+            if new_profile.returns:
+                body += new_profile._wrap_var_return(
+                    internal, new_profile.returns, selfname
+                )
 
-            return body
+            # Initialize is a no-op for an existing object, but its
+            # out error parameter must still have a defined value
+            # UNLESS it will be propagated to another function that sets it
+            if new_profile.throws and 'Acc_Error' in ''.join(body):
+                body.insert(0, "Error := null;")
 
-        assert profile is None or isinstance(profile, SubprogramProfile)
+            subp = Subprogram(
+                name=name,
+                code=body,
+                plist=new_profile.params,
+                local_vars=extra_locals + internal.tmpvars,
+                returns=returns,
+                doc=new_profile.doc,
+            )
+            return subp
+
+        assert isinstance(profile, SubprogramProfile)
 
         section = self.pkg.section("Constructors")
         name = c.get("name").title()
@@ -2235,11 +2459,12 @@ end if;"""
             self._subst["params"] = ""
             self._subst["internal_params"] = ""
 
+        selftypename = "%(typename)s" % self._subst
         if self.is_gobject or self.is_boxed:
             profile.returns = AdaType("System.Address", pkg=self.pkg, in_spec=False)
         else:
             profile.returns = AdaType(
-                "%(typename)s" % self._subst, pkg=self.pkg, in_spec=False
+                selftypename, pkg=self.pkg, in_spec=False
             )
 
         local_vars = []
@@ -2272,161 +2497,198 @@ end if;"""
         if self.is_gobject:
             selftype = "%(typename)s_Record'Class" % self._subst
         else:
-            selftype = "%(typename)s" % self._subst
+            selftype = selftypename
+
+        # Get_User_Data only handles GObjects. Fundamental types (render
+        # nodes and expressions) go through the GObject path below, but
+        # cannot use it.
+        polymorphic = gtkmethod.is_polymorphic()
+        if polymorphic and (not self.is_gobject or self.is_parent_fundamental):
+            raise Exception(
+                "%s: only GObject constructors can be polymorphic" % cname
+            )
 
         if self.is_gobject:
+            # Three constructors (no Initialize if polymorphic):
+            #   procedure Initialize...
+            #   procedure G/Gtk/Gdk_New
+            #   function [typename]_New
             filtered_params = [p for p in profile.params if p.ada_binding]
+            profile.params = filtered_params
 
+            # Initialize wraps around the underlying C constructor
             initialize_name = adaname.replace(
                 gtk_new_prefix, "%s.Initialize" % self.pkg.name
             )
-
             initialize_params = [
                 Parameter(
                     name=selfname,
                     type=AdaType(selftype, pkg=self.pkg, in_spec=True),
                     mode="not null access",
                 )
-            ] + filtered_params
-
-            init_doc = profile.doc + [
-                    (
-                        "\n%s does nothing if the object was already"
-                        + " created with another call to Initialize* or G_New."
-                    )
-                    % (base_name(initialize_name),)
-                ]
-            initialize = Subprogram(
+            ]
+            init_doc: str = (
+                base_name(initialize_name)
+                + " does nothing if the object was already"
+                + " created with another call to Initialize* or G_New."
+            )
+            initialize = to_constructor(
                 name=initialize_name,
-                plist=initialize_params,
-                local_vars=local_vars + call.tmpvars,
-                doc=init_doc,
-                code=constructor_code(
-                    call, selfname=selfname, guard="not %s.Is_Created" % selfname,
-                    throws=profile.throws
-                ),
+                selfname=selfname,
+                profile=profile,
+                internal=call,
+                extra_params=initialize_params,
+                extra_locals=local_vars,
+                guard="not %s.Is_Created" % selfname,
+                extra_doc=init_doc
             ).add_nested(internal)
 
-            call = initialize.call(in_pkg=self.pkg)
-            assert call.returnvar is None, "This is a procedure"
+            # A polymorphic constructor calls C directly, then looks up the
+            # result's Ada wrapper. Others allocate a record of this type
+            # and pass it to Initialize.
+            if polymorphic:
+                new_call = internal.call(in_pkg=self.pkg, extra_postcall="".join(code))
+                new_locals = local_vars
+            else:
+                call = initialize.call(in_pkg=self.pkg)
+                assert call.returnvar is None, "This is a procedure"
+                allocation = selfname + " := new %(typename)s_Record;" % self._subst
+                new_call = call._replace(precall=call.precall + [allocation])
+                new_locals = []
 
+            # procedure gtk_new (Self : out ...)
             naming.add_cmethod(cname, "%s.%s" % (self.pkg.name, adaname))
-            allocation = selfname + " := new %(typename)s_Record;" % self._subst
-            gtk_new = Subprogram(
+            gtk_new = to_constructor(
                 name=adaname,
-                plist=[
+                selfname=selfname,
+                profile=profile,
+                internal=new_call,
+                extra_params=[
                     Parameter(
                         name=selfname,
-                        type=AdaType(
-                            "%(typename)s" % self._subst, pkg=self.pkg, in_spec=True
-                        ),
+                        type=GObject(selftypename),
                         mode="out",
                     )
-                ]
-                + filtered_params,
-                local_vars=call.tmpvars,
-                code=[allocation, call.code()],
-                doc=profile.doc,
-            )
-
-            section.add(gtk_new)
-            section.add(initialize)
-
-            # Gtk_New as a function
-            gtk_new = Subprogram(
-                name="%s_%s" % (self._subst["typename"], name),
-                returns=AdaType(
-                    "%(typename)s" % self._subst, pkg=self.pkg, in_spec=True
-                ),
-                plist=filtered_params,
-                local_vars=call.tmpvars
-                + [
-                    Local_Var(
-                        selfname,
-                        "constant %(typename)s" % self._subst,
-                        "new %(typename)s_Record" % self._subst,
-                    )
                 ],
-                code=constructor_code(call, selfname=selfname, function=True,
-                    throws=profile.throws),
-                doc=profile.doc,
+                extra_locals=new_locals,
+                polymorphic=polymorphic,
             )
+            if polymorphic:
+                gtk_new.add_nested(internal)
+            section.add(gtk_new)
+
+            # No Initialize for a polymorphic constructor: it may return a
+            # singleton, and attaching that to the caller's record would
+            # free the singleton's existing Ada wrapper, or give it the
+            # caller's tag for good.
+            if not polymorphic:
+                section.add(initialize)
+
+            # function gtk_new, built the same way as the procedure
+            if polymorphic:
+                new_call = internal.call(in_pkg=self.pkg, extra_postcall="".join(code))
+                new_locals = local_vars + [Local_Var(selfname, selftypename)]
+            else:
+                new_call = call
+                new_locals = [Local_Var(
+                    selfname,
+                    selftypename,
+                    "new %(typename)s_Record" % self._subst,
+                    constant=not profile.throws,
+                )]
+            gtk_new = to_constructor(
+                name="%s_%s" % (selftypename, name),
+                selfname=selfname,
+                profile=profile,
+                internal=new_call,
+                returns=AdaType(selftypename, in_spec=True, pkg=self.pkg),
+                extra_locals=new_locals,
+                polymorphic=polymorphic,
+            )
+            if polymorphic:
+                gtk_new.add_nested(internal)
             section.add(gtk_new)
 
         elif self.is_boxed:
-            gtk_new = Subprogram(
+            # Two constructors:
+            #   procedure G/Gtk/Gdk_New
+            #   function [typename]_New
+
+            gtk_new = to_constructor(
                 name=adaname,
-                plist=[
+                selfname=selfname,
+                profile=profile,
+                internal=call,
+                extra_params=[
                     Parameter(
                         name=selfname,
                         type=AdaType(
-                            "%(typename)s" % self._subst, pkg=self.pkg, in_spec=True
+                            selftypename, pkg=self.pkg, in_spec=True
                         ),
                         mode="out",
                     )
-                ]
-                + profile.params,
-                local_vars=local_vars + call.tmpvars,
-                code=constructor_code(call, selfname=selfname,
-                    throws=profile.throws),
-                doc=profile.doc,
+                ],
+                extra_locals=local_vars,
             )
-
             gtk_new.add_nested(internal)
             section.add(gtk_new)
 
             # Now as a function
-            gtk_new = Subprogram(
-                name="%s_%s" % (self._subst["typename"], name),
-                returns=AdaType(
-                    "%(typename)s" % self._subst, pkg=self.pkg, in_spec=True
-                ),
-                plist=profile.params,
-                local_vars=local_vars
-                + call.tmpvars
-                + [Local_Var(selfname, "%(typename)s" % self._subst)],
-                code=constructor_code(call, selfname=selfname, function=True,
-                    throws=profile.throws),
-                doc=profile.doc,
+            local_vars.append (Local_Var(selfname, selftypename))
+            boxed_call = internal.call(in_pkg=self.pkg, extra_postcall="".join(code))
+
+            func_gtk_new = to_constructor(
+                name="%s_%s" % (selftypename, name),
+                selfname=selfname,
+                profile=profile,
+                internal=boxed_call,
+                returns=AdaType(selftypename, pkg=self.pkg, in_spec=True),
+                extra_locals=local_vars,
             )
-            gtk_new.add_nested(internal)
-            section.add(gtk_new)
+            func_gtk_new.add_nested(internal)
+            section.add(func_gtk_new)
 
         else:
+
+            proxy_call = internal.call(
+                in_pkg=self.pkg,
+                extra_postcall="".join(code))
+
             # likely a Proxy
-            gtk_new = Subprogram(
+            gtk_new = to_constructor(
                 name=adaname,
-                plist=[
+                selfname=selfname,
+                profile=profile,
+                internal=proxy_call,
+                extra_params=[
                     Parameter(
                         name=selfname,
                         type=AdaType(
-                            "%(typename)s" % self._subst, pkg=self.pkg, in_spec=True
+                            selftypename, pkg=self.pkg, in_spec=True
                         ),
                         mode="out",
                     )
-                ]
-                + profile.params,
-                local_vars=local_vars + call.tmpvars,
-                code=constructor_code(call, selfname=selfname,
-                    throws=profile.throws),
-                doc=profile.doc,
+                ],
+                extra_locals=local_vars,
             )
             gtk_new.add_nested(internal)
             section.add(gtk_new)
 
+            proxy_call = internal.call(
+                in_pkg=self.pkg,
+                extra_postcall="".join(code))
+
             # Now as a function
-            gtk_new = Subprogram(
-                name="%s_%s" % (self._subst["typename"], name),
+            gtk_new = to_constructor(
+                name="%s_%s" % (selftypename, name),
+                selfname=selfname,
                 returns=AdaType(
-                    "%(typename)s" % self._subst, pkg=self.pkg, in_spec=True
-                ),
-                plist=profile.params,
-                local_vars=local_vars
-                + call.tmpvars
-                + [Local_Var(selfname, "%(typename)s" % self._subst)],
-                code=constructor_code(call, selfname=selfname, function=True,
-                    throws=profile.throws),
-                doc=profile.doc,
+                    selftypename,
+                    pkg=self.pkg,
+                    in_spec=True),
+                profile=profile,
+                internal=proxy_call,
+                extra_locals=local_vars + [Local_Var(selfname, selftypename)],
             )
             gtk_new.add_nested(internal)
             section.add(gtk_new)
@@ -2556,9 +2818,8 @@ void gtkada_%(type)s_set_%(method)s(%(iface)s* iface, void* handler) {
             self.pkg.add_with("Glib.Object")
 
     def _globals(self):
-        """Bind every namespace-level function listed in this package's
-        ``[[Pkg.function]]`` TOML entries as a top-level function of
-        the Ada package.
+        """Bind the namespace functions or type constructors listed in this
+        package's ``[[Pkg.function]]`` TOML entries as top-level functions.
         """
         funcs = self.gtkpkg.get_global_functions()  # List of binding.toml entries
         if funcs:
@@ -2725,7 +2986,7 @@ void %(cname)s (%(self)s* self, %(ctype)s val) {
             adaprops = []
             for p in props:
                 if not self.gtkpkg.get_property(cname=p.get("name")).bind():
-                   continue
+                    continue
 
                 flags = []
                 if p.get("readable", "1") != "0":
@@ -2822,9 +3083,15 @@ See Glib.Properties for more information on properties)"""
         """Computes the suffix for the connect and marshallers types based on
         the profile of the signal.
         """
+        # Hidden parameters still occupy GValues. Keep them in the signature
+        # so that different C layouts do not share a marshaller just because
+        # their visible Ada callback profiles match.
         return "_".join(
             [base_name(selftype.ada)]
-            + [base_name(p.type.ada) for p in profile.params]
+            + [
+                base_name(p.type.ada) + ("_Or_Null" if p.type.allow_none else "")
+                for p in profile.params
+            ]
             + [base_name(profile.returns.ada) if profile.returns else "Void"]
         )
 
@@ -2834,8 +3101,40 @@ See Glib.Properties for more information on properties)"""
         marshaller, and its body
         """
         call_params = []
+        marsh_local = []
+        params_node = profile.node.find(nparams)
+        param_nodes = [] if params_node is None else params_node.findall(nparam)
         for index, p in enumerate(profile.params):
-            if isinstance(p.type, Tagged):
+            # Keep the original GValue indices even when an Ada profile
+            # omits a C array's length parameter.
+            if not p.ada_binding:
+                continue
+
+            array = param_nodes[index].find(narray)
+            if (
+                array is not None
+                and array.get("length") is not None
+                and not isinstance(p.type, UTF8_List)
+                and p.mode == "in"
+            ):
+                # A TOML type override can select a C-compatible Ada array.
+                # Its bounds come from the GIR length parameter, which is
+                # another GValue, not from the pointer to the elements.
+                length_index = int(array.get("length"))
+                length_type = base_name(profile.params[length_index].type.ada)
+                array_type = p.type.as_ada_param(self.pkg)
+                tmp = "Tmp_%s" % p.name
+                marsh_local.append(
+                    Local_Var(
+                        tmp,
+                        "%s (1 .. Natural (Unchecked_To_%s (Params, %d)))"
+                        % (array_type, length_type, length_index + 1),
+                        constant=True,
+                        address="Unchecked_To_Address (Params, %d)" % (index + 1),
+                    )
+                )
+                call_params.append(tmp)
+            elif isinstance(p.type, Tagged):
                 call_params.append(
                     "%s.From_Object (Unchecked_To_Address (Params, %d))"
                     % (package_name(p.type.ada), index + 1)
@@ -2881,32 +3180,37 @@ See Glib.Properties for more information on properties)"""
             call = "H (Obj)"
 
         if profile.returns is None:
-            marsh_local = []
             marsh_body = "%s;" % call
-
-        elif isinstance(profile.returns, GObject):
-            # A GObject result must reach the GValue as the C object pointer,
-            # not as the Ada access value that designates its wrapper. It must
-            # also stay nullable: returning NULL is how a handler declines to
-            # provide an object (GIR nullable="1"), and "not null access" would
-            # raise Constraint_Error before the value was ever stored.
-            self.pkg.add_with("Glib.Object", specs=False, do_use=False)
-            marsh_local = [
-                Local_Var(
-                    "V",
-                    "System.Address",
-                    aliased=True,
-                    default="Glib.Object.Get_Object_Or_Null (%s)"
-                    % call,
-                )
-            ]
-            marsh_body = "Set_Value (Return_Value, V'Address);"
+            marsh_body += "exception when E : others => Process_Exception (E);"
 
         else:
-            marsh_local = [Local_Var("V", profile.returns, aliased=True, default=call)]
-            marsh_body = "Set_Value (Return_Value, V'Address);"
+            # Initializers are outside their own subprogram's exception
+            # handler: declare the result without one and assign it in the
+            # protected statements, so that the marshaller catches failures
+            # in the callback and in its result conversion. Set_Value only
+            # accepts scalars and pointers, which are all definite types.
+            if isinstance(profile.returns, GObject):
+                # A GObject result must reach the GValue as the C object
+                # pointer, not as the Ada access value that designates its
+                # wrapper. It must also stay nullable: returning NULL is how a
+                # handler declines to provide an object (GIR nullable="1"),
+                # and "not null access" would raise Constraint_Error before the
+                # value was ever stored.
+                self.pkg.add_with("Glib.Object", specs=False, do_use=False)
+                marsh_local.append(Local_Var("V", "System.Address", aliased=True))
+                call = "Glib.Object.Get_Object_Or_Null (%s)" % call
+            else:
+                marsh_local.append(Local_Var("V", profile.returns, aliased=True))
 
-        marsh_body += "exception when E : others => Process_Exception (E);"
+            # Reset the GValue to its type's default, even if another handler
+            # has already written a result. No uninitialized Ada value is read.
+            marsh_body = (
+                "V := %s;\n"
+                "Set_Value (Return_Value, V'Address);\n"
+                "exception when E : others =>\n"
+                "Set_Value (Return_Value, System.Null_Address);\n"
+                "Process_Exception (E);" % call
+            )
 
         return marsh_local, marsh_body
 
@@ -2934,7 +3238,8 @@ See Glib.Properties for more information on properties)"""
 
         callback = Subprogram(
             name="",
-            plist=[Parameter(name="Self", type=callback_selftype)] + profile.params,
+            plist=[Parameter(name="Self", type=callback_selftype)]
+            + [p for p in profile.params if p.ada_binding],
             code=["null"],
             allow_none=False,
             returns=profile.returns,
@@ -3045,7 +3350,8 @@ function Address_To_Cb is new Ada.Unchecked_Conversion
 
         callback = Subprogram(
             name="",
-            plist=[Parameter(name="Self", type=selftype)] + profile.params,
+            plist=[Parameter(name="Self", type=selftype)]
+            + [p for p in profile.params if p.ada_binding],
             code=["null"],
             allow_none=False,
             returns=profile.returns,
@@ -3236,7 +3542,7 @@ function Address_To_Cb is new Ada.Unchecked_Conversion
                     )
                     section.add(obj_connect)
 
-                doc = _get_clean_doc(s)
+                doc = "\n\n".join(gtkmethod.get_doc(default=_get_clean_doc(s)))
                 if doc:
                     section.add(Code("  %s" "" % doc, iscomment=True))
 
@@ -3569,6 +3875,7 @@ end "+";"""
                     print(" generated record is most certainly incorrect")
 
                 if ftype is not None:
+                    add_with = not isinstance(ftype, RecordFieldCustomType)
                     if ftype.ada in ("GSList", "GList") and private:
                         ftype = "System.Address"
                         default_value = "System.Null_Address"
@@ -3576,7 +3883,8 @@ end "+";"""
                         default_value = ftype.default_record_field_value
                         ftype = ftype.record_field_type(pkg=self.pkg)
 
-                    self.pkg.add_with(package_name(ftype))
+                    if add_with:
+                        self.pkg.add_with(package_name(ftype))
                     fields.append((naming.case(name), ftype, default_value))
 
         assert self.pkg is not None
@@ -3807,17 +4115,32 @@ end "+";"""
                 f"{err_domain} : constant GQuark := Quark_From_String ({err_string});",
                 "--  Used to identify error domain in a GError"
             ])
+            # GError codes use C representation values, which can differ
+            # from Ada enum positions (for example GRegexError's 101).
+            # Use a case expression for nondefault representations rather
+            # than Enum_Rep, which is not available in standard Ada 2012.
+            if is_default_representation:
+                error_code = f"Glib.Gint ({base}'Pos (Code))"
+            else:
+                error_code = (
+                    "(case Code is\n"
+                    + ",\n".join(
+                        f"when {name} => {value}"
+                        for name, value in sorted(members, key=lambda m: m[1])
+                    )
+                    + ")"
+                )
             err_match = [
                 f'function {base}_Matches',
                 f'   (Error : GError; Code : {base}) return Boolean',
                 f"is (Error_Matches",
                 "       (Error,",
                 f"       {err_domain},",
-                f"       Glib.Gint ({base}'Pos (Code))));",
-                '--  Convenience helper to match error codes'
+                f"       {error_code}));",
             ]
             section.add(quarkdecl)
             section.add("\n".join(err_match))
+            section.add(Code("Convenience helper to match error codes", iscomment=True))
 
         # A bitfield binds to a G_TYPE_FLAGS descendant, which GObject
         # represents as a guint rather than as a gulong: it needs the flags
@@ -3851,6 +4174,7 @@ end "+";"""
         if self._generated:
             return
 
+        extra_type_processed = []
         extra = self.gtkpkg.extra()
         if extra:
             self.node.extend(extra)
@@ -3935,8 +4259,20 @@ end "+";"""
                 raise Exception("Can't override %s for a package with 'into'" % oldtype)
             naming.add_type_exception(override=True, cname=self.ctype, type=newtype)
 
+        gir_namespace = ""
+        namespace_node = self.rootNode.find(namespace)
+        if namespace_node is not None:
+            gir_namespace = namespace_node.get("name", "")
+
+        original_name = self.node.get("name") or ""
+        if gir_namespace and original_name:
+            original_name = "%s.%s" % (gir_namespace, original_name)
+
         self.pkg = gir.get_package(
-            into or self.ada_package_name, ctype=self.ctype, doc=girdoc
+            into or self.ada_package_name,
+            ctype=self.ctype,
+            doc=girdoc,
+            original_name=original_name,
         )
 
         if self.gtkpkg.ada_elaborate_body():
@@ -3962,7 +4298,26 @@ end "+";"""
 
         for ctype, enum, adaname, fields, unions, private in self.gtkpkg.records():
 
+            if extra:
+                for p in extra:
+                    if p.tag == "spec" and p.get("before", None) is not None:
+                        n = p.get("before", "")
+                        if n == ctype or n == adaname:
+                            section.add(p.text, format=p.get("format", "true"))
+
             self.record_binding(section, ctype, adaname, enum, fields, unions, private)
+            if extra:
+                for p in extra:
+                    if p.tag == "type":
+                        n = p.get("link", "")
+                        if n == ctype or n == adaname:
+                            naming.add_type_exception(
+                                cname=p.get("ctype"),
+                                type=Proxy(p.get("ada"), p.get("properties", None)),
+                                override=p.get("override", "false") == "true",
+                            )
+                            section.add(p.text)
+                            extra_type_processed.append(p.get("ctype"))
 
         for ada, ctype, single, sect_name in self.gtkpkg.lists():
             sect = self.pkg.section(sect_name)
@@ -3982,17 +4337,18 @@ end "+";"""
                         specs=False,
                         do_use=p.get("use", "true").lower() == "true",
                     )
-                elif p.tag == "type":
+                elif p.tag == "type" and p.get("ctype") not in extra_type_processed:
                     naming.add_type_exception(
                         cname=p.get("ctype"),
                         type=Proxy(p.get("ada"), p.get("properties", None)),
+                        override=p.get("override", "false") == "true",
                     )
                     section.add(p.text)
                 elif p.tag == "body":
                     if p.get("before", "true").lower() == "true":
                         # Go before the body of generated subprograms, so that
                         # we can add type definition
-                        section.add(p.text, in_spec=False)
+                        section.add(p.text, in_spec=False, format=p.get("format", "true"))
 
         self._constructors()
         self._method_get_type()
@@ -4012,10 +4368,11 @@ end "+";"""
                     if p.get("private", "False").lower() == "true":
                         self.pkg.add_private(p.text, at_end=True)
                     else:
-                        s = s or self.pkg.section("GtkAda additions")
-                        s.add(p.text)
+                        if p.get("before", None) is None:
+                            s = s or self.pkg.section("GtkAda additions")
+                            s.add(p.text, format=p.get("format", "true"))
                 elif p.tag == "body" and p.get("before", "true").lower() != "true":
-                    s.add(p.text, in_spec=False)
+                    s.add(p.text, in_spec=False, format=p.get("format", "true"))
 
         self._functions()
         self._globals()
@@ -4043,8 +4400,8 @@ end "+";"""
                 # Clean up the text: strip whitespace and replace newlines with spaces
                 doc_text = doc_deprecated.strip()
                 doc_text = " ".join(doc_text.split())
-                # Add doc as a comment on the next line
-                pragma_lines.append("--  " + doc_text)
+                # Keep the indented comment within the Ada line limit.
+                pragma_lines.extend("--  " + line for line in textwrap.wrap(doc_text, width=72))
             # Combine all lines and add as a single section to avoid blank lines
             section.add("\n".join(pragma_lines))
 
@@ -4462,9 +4819,16 @@ type %(typename)s is access all %(typename)s_Record'Class;"""
 
         """
         name = None
-        while True:
-            c = self.gir.klass ("Gtk" + self.node.get("parent"))
-            if c.is_fundamental:
+        p = self.node.get("parent", None)
+        while p is not None:
+            c = self.gir.klass("Gtk" + p, raise_error=False)
+
+            if c is None:
+                c = self.gir.klass("Gsk" + p, raise_error=False)
+
+            if c is None:
+                break
+            elif c.is_fundamental:
                 name = c._subst["typename"]
                 break
         return name

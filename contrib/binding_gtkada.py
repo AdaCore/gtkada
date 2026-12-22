@@ -20,7 +20,7 @@ except ImportError:
 import xml.etree.ElementTree as ET
 from typing import Any, Optional
 
-from adaformat import AdaType, CType, GObject, List, naming, Enum, Package, Record
+from adaformat import AdaType, CType, RecordFieldCustomType, GObject, List, naming, Enum, Package, Record
 
 # A parsed TOML table (tomllib.load() produces plain nested dicts, with no
 # wrapper class of its own).
@@ -233,9 +233,18 @@ class GtkAdaPackage(object):
                 override_fields = {}
 
                 for field in rec.get("field", []):
-                    override_fields[field["name"]] = naming.type(
-                        name="", cname=field["ctype"]
-                    )
+                    if field.get("text"):
+                        override_fields[field["name"]] = (
+                            RecordFieldCustomType(field["text"])
+                        )
+                    else:
+                        override_fields[field["name"]] = (
+                            AdaType(field["type"]) if field.get("type") else
+                            naming.type(name="", cname=field["ctype"])
+                        )
+                        default = field.get("default", None)
+                        if default is not None:
+                            override_fields[field["name"]].default_record_field_value = default
 
                 unions = []
                 for union in rec.get("union", []):
@@ -289,7 +298,7 @@ class GtkAdaPackage(object):
 
         return doc
 
-    def get_method(self, cname: str) -> GtkAdaMethod:
+    def get_method(self, cname: str, allow_none : bool = False) -> GtkAdaMethod:
         if self.node is not None:
             for f in self.node.get("method", []):
                 if f.get("id") == cname:
@@ -304,7 +313,10 @@ class GtkAdaPackage(object):
                 if sig.get("id") == cname:
                     return GtkAdaMethod(sig, self)
 
-        return GtkAdaMethod(None, self)
+        if allow_none:
+            return None
+        else:
+            return GtkAdaMethod(None, self)
 
     def get_property(self, cname: str) -> GtkAdaProperty:
         if self.node is not None:
@@ -423,11 +435,15 @@ class GtkAdaPackage(object):
             elem.text = spec.get("text", "")
             if spec.get("private", False):
                 elem.set("private", "True")
+            elem.set("before", spec.get("before", None))
+            elem.set("format", spec.get("format", True))
             elements.append(elem)
 
         for type_entry in extra_dict.get("type", []):
             elem = ET.Element("type")
             elem.set("ctype", type_entry.get("ctype", ""))
+            elem.set("override", str(type_entry.get("override", False)).lower())
+            elem.set("link", str(type_entry.get("link", "")))
             ada = type_entry.get("ada")
             if ada:
                 elem.set("ada", ada)
@@ -502,6 +518,10 @@ class GtkAdaMethod(object):
     def is_class_wide(self) -> bool:
         return self.node is not None and self.node.get("classwide", False)
 
+    def is_polymorphic(self) -> bool:
+        """Whether this constructor may return a subtype of its class"""
+        return self.node is not None and self.node.get("polymorphic", False)
+
     def bind(self, default: str = "true") -> bool:
         """Whether to bind"""
         if self.node is not None:
@@ -533,17 +553,22 @@ class GtkAdaMethod(object):
             return self.node.get("return_as_param")
         return None
 
-    def transfer_ownership(self, return_girnode: GIRNode) -> bool:
-        """Whether the value returned by this method needs to be freed by the
-        caller.
+    def default_return(self) -> str:
+        if self.node is not None:
+            return self.node.get("default_return")
+        return ""
+
+    def transfer_ownership(self, return_girnode: GIRNode) -> str:
+        """Return the ownership kind: none, container, or full.
+
         return_girnode is the XML node from the gir file for the return
         value of the method.
         """
         default = return_girnode.get("transfer-ownership", "none")
         if self.node is not None:
-            return self.node.get("transfer_ownership", default) != "none"
+            return self.node.get("transfer_ownership", default)
         else:
-            return default != "none"
+            return default
 
     def get_body(self) -> Optional[str]:
         if self.node is not None:
@@ -636,8 +661,8 @@ class GtkAdaParameter(object):
 
         return None
 
-    def allow_none(self, girnode: GIRNode) -> bool:
-        default = girnode.get("allow-none", "0")
+    def allow_none(self, girnode: GIRNode, default: str = "0") -> bool:
+        default = girnode.get("allow-none", default)
         if self.node is not None:
             return self.node.get("allow_none", default) == "1"
         else:

@@ -1,0 +1,15 @@
+# ============================================================
+#   GIODBusAuthObserver
+# ============================================================
+ada = "Glib.GDBus_AuthObserver"
+
+[[method]]
+id="::authorize-authenticated-peer"
+
+[[method.parameter]]
+name="stream"
+type="Glib.IO_Stream.Giostream"
+
+[[method.parameter]]
+name="credentials"
+type="Glib.GCredentials.Gcredentials"

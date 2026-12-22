@@ -59,6 +59,10 @@ package body Gtk.Page_Setup is
    begin
       Self := new Gtk_Page_Setup_Record;
       Gtk.Page_Setup.Initialize_From_File (Self, File_Name, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
    end Gtk_New_From_File;
 
    ---------------------------
@@ -87,6 +91,10 @@ package body Gtk.Page_Setup is
    begin
       Self := new Gtk_Page_Setup_Record;
       Gtk.Page_Setup.Initialize_From_Key_File (Self, Key_File, Group_Name, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
    end Gtk_New_From_Key_File;
 
    ------------------------
@@ -108,9 +116,13 @@ package body Gtk.Page_Setup is
       (File_Name : UTF8_String;
        Error     : out Glib.Error.GError) return Gtk_Page_Setup
    is
-      Self : constant Gtk_Page_Setup := new Gtk_Page_Setup_Record;
+      Self : Gtk_Page_Setup := new Gtk_Page_Setup_Record;
    begin
       Gtk.Page_Setup.Initialize_From_File (Self, File_Name, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
       return Self;
    end Gtk_Page_Setup_New_From_File;
 
@@ -136,9 +148,13 @@ package body Gtk.Page_Setup is
        Group_Name : UTF8_String := "";
        Error      : out Glib.Error.GError) return Gtk_Page_Setup
    is
-      Self : constant Gtk_Page_Setup := new Gtk_Page_Setup_Record;
+      Self : Gtk_Page_Setup := new Gtk_Page_Setup_Record;
    begin
       Gtk.Page_Setup.Initialize_From_Key_File (Self, Key_File, Group_Name, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
       return Self;
    end Gtk_Page_Setup_New_From_Key_File;
 
@@ -172,6 +188,7 @@ package body Gtk.Page_Setup is
       Tmp_File_Name : Gtkada.Types.Chars_Ptr := New_String (File_Name);
       Tmp_Return    : System.Address;
    begin
+      Error := null;
       if not Self.Is_Created then
          Tmp_Return := Internal (Tmp_File_Name, Acc_Error'Access);
          Error := Acc_Error;
@@ -217,6 +234,7 @@ package body Gtk.Page_Setup is
       Tmp_Group_Name : Gtkada.Types.Chars_Ptr;
       Tmp_Return     : System.Address;
    begin
+      Error := null;
       if not Self.Is_Created then
          Tmp_Group_Name :=
            (if Group_Name = ""

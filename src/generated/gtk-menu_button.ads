@@ -42,7 +42,7 @@
 --  For menus, the [propertyGtk.Widget:halign] and [propertyGtk.Widget:valign]
 --  properties of the menu are also taken into account. For example, when the
 --  direction is Gtk.Enums.Arrow_Down and the horizontal alignment is
---  Gtk.Widget.Align_Start, the menu will be positioned below the button, with
+--  Gtk.Enums.Align_Start, the menu will be positioned below the button, with
 --  the starting edge (depending on the text direction) of the menu aligned
 --  with the starting edge of the button. If there is not enough space below
 --  the button, the menu is popped up above the button instead. If the
@@ -338,9 +338,8 @@ package Gtk.Menu_Button is
    --  Pop up the menu.
 
    procedure Set_Create_Popup_Func
-      (Self           : not null access Gtk_Menu_Button_Record;
-       Func           : Gtk_Menu_Button_Create_Popup_Func;
-       Destroy_Notify : Glib.G_Destroy_Notify_Address);
+      (Self : not null access Gtk_Menu_Button_Record;
+       Func : Gtk_Menu_Button_Create_Popup_Func);
    --  Sets Func to be called when a popup is about to be shown.
    --  Func should use one of
    --  - [methodGtk.MenuButton.set_popover] -
@@ -352,7 +351,6 @@ package Gtk.Menu_Button is
    --  @param Func function to call when a popup is about to be shown, but
    --  none has been provided via other means, or null to reset to default
    --  behavior
-   --  @param Destroy_Notify destroy notify for User_Data
 
    generic
       type User_Data_Type (<>) is private;
@@ -372,10 +370,9 @@ package Gtk.Menu_Button is
       --  Gtk.Menu_Button.Set_Create_Popup_Func
 
       procedure Set_Create_Popup_Func
-         (Self           : not null access Gtk.Menu_Button.Gtk_Menu_Button_Record'Class;
-          Func           : Gtk_Menu_Button_Create_Popup_Func;
-          User_Data      : User_Data_Type;
-          Destroy_Notify : Glib.G_Destroy_Notify_Address);
+         (Self      : not null access Gtk.Menu_Button.Gtk_Menu_Button_Record'Class;
+          Func      : Gtk_Menu_Button_Create_Popup_Func;
+          User_Data : User_Data_Type);
       --  Sets Func to be called when a popup is about to be shown.
       --  Func should use one of
       --  - [methodGtk.MenuButton.set_popover] -
@@ -388,7 +385,6 @@ package Gtk.Menu_Button is
       --  none has been provided via other means, or null to reset to default
       --  behavior
       --  @param User_Data user data to pass to Func
-      --  @param Destroy_Notify destroy notify for User_Data
 
    end Set_Create_Popup_Func_User_Data;
 

@@ -1,0 +1,150 @@
+------------------------------------------------------------------------------
+--               GtkAda - Ada95 binding for the Gimp Toolkit                --
+--                                                                          --
+--                    Copyright (C) 2015-2026, AdaCore                      --
+--                                                                          --
+-- This library is free software;  you can redistribute it and/or modify it --
+-- under terms of the  GNU General Public License  as published by the Free --
+-- Software  Foundation;  either version 3,  or (at your  option) any later --
+-- version. This library is distributed in the hope that it will be useful, --
+-- but WITHOUT ANY WARRANTY;  without even the implied warranty of MERCHAN- --
+-- TABILITY or FITNESS FOR A PARTICULAR PURPOSE.                            --
+--                                                                          --
+-- As a special exception under Section 7 of GPL version 3, you are granted --
+-- additional permissions described in the GCC Runtime Library Exception,   --
+-- version 3.1, as published by the Free Software Foundation.               --
+--                                                                          --
+-- You should have received a copy of the GNU General Public License and    --
+-- a copy of the GCC Runtime Library Exception along with this program;     --
+-- see the files COPYING3 and COPYING.RUNTIME respectively.  If not, see    --
+-- <http://www.gnu.org/licenses/>.                                          --
+--                                                                          --
+------------------------------------------------------------------------------
+
+with "gtkada_shared.gpr";
+
+library project GtkAda is
+   case GtkAda_Shared.Need_Objective_C is
+      when "yes" => for Languages use ("C", "Ada", "Objective-C");
+      when "no"  => for Languages use ("C", "Ada");
+   end case;
+
+   Version := GtkAda_Shared.Version;
+
+   --  Allow marking this as Externally_Built, as an option. This is
+   --  for the benefit of the coverage testsuite, so the report can be
+   --  generated on the original project, without having each test
+   --  attempt to rebuild the library.
+   Externally_Built : GtkAda_Shared.Yes_No := external
+     ("GTKADA_EXTERNALLY_BUILT", "no");
+
+   case Externally_Built is
+      when "yes" => for Externally_Built use "true";
+      when "no"  => for Externally_Built use "false";
+   end case;
+
+   Additional_Sources := ();
+   case GtkAda_Shared.So_Ext is
+      when ".dll" | ".dylib" =>
+         --  Do not use DBus on Windows and Darwin
+         null;
+      when others =>
+         Additional_Sources := ("src/generated/gdbus");
+   end case;
+
+   --  Put "generated" first, so that files are preferably taken from there
+   --  even if they still exist in "."
+   for Source_Dirs use ("src/generated", "src") & Additional_Sources;
+
+   for Library_Kind use GtkAda_Shared.Library_Kind;
+   for Library_Name use "gtkada";
+   for Library_Version use
+     "lib" & Project'Library_Name & GtkAda_Shared.So_Ext & "." & Version;
+   for Run_Path_Option use ();
+   Gtk_Rpath_Link := ("-Wl,-rpath-link," & GtkAda_Shared.Gtk_Prefix & "/lib");
+   --  Empty list of `Run_Path_Option` disables adding of RPATH header to
+   --  the shared library.
+   --  `Gtk_Rpath_Link` switch is used to force lookup for implicit
+   --  dependencies of Gtk+ libraries in the GtkAda installation, before lookup
+   --  in system directories. To lookup for explicit dependencies `-L` is
+   --  used first.
+
+   Gtk_Include := GtkAda_Shared.Gtk_Include;
+   --  List of C compiler switches and include paths for C headers
+   --  Stored here as gprinstall discards Compiler config
+
+   case GtkAda_Shared.Library_Kind is
+      when "static-pic" | "relocatable" =>
+         --  Objects used for static-pic and relocatable are exactly the same
+         for Object_Dir use ".objs/gtkada/relocatable";
+         for Library_Dir use ".libs/gtkada/relocatable";
+      when "static" =>
+         case GtkAda_Shared.So_Ext is
+            when ".dll" | ".dylib" =>
+               --  On Windows and Darwin, objects are always position
+               --  independent.
+               for Object_Dir use ".objs/gtkada/relocatable";
+               for Library_Dir use ".libs/gtkada/relocatable";
+            when others =>
+               --  This is not the case in general for Unix systems such
+               --  as Linux.
+               for Object_Dir use ".objs/gtkada/static";
+               for Library_Dir use ".libs/gtkada/static";
+         end case;
+   end case;
+
+   case GtkAda_Shared.Library_Kind is
+      when "relocatable" =>
+         for Leading_Library_Options use GtkAda_Shared.Ldflags;
+         for Library_Options use Gtk_Rpath_Link & GtkAda_Shared.Gtk_Libs
+           & GtkAda_Shared.Sanitizer_Switches;
+      when others =>
+         null;
+   end case;
+
+   case GtkAda_Shared.So_Ext is
+      when ".dll" =>
+         for Excluded_Source_Files use
+            ("gtk-page_setup_unix_dialog.ads",
+             "gtk-page_setup_unix_dialog.adb",
+             "glib-gunixfdlist.ads",
+             "glib-gunixfdlist.adb",
+             "glib-gcredentials.ads",
+             "glib-gcredentials.adb",
+             "glib-unix_input_stream.ads",
+             "glib-unix_input_stream.adb",
+             "glib-unix_output_stream.ads",
+             "glib-unix_output_stream.adb");
+
+      when others =>
+         for Excluded_Source_Files use ();
+   end case;
+
+   package Builder  renames GtkAda_Shared.Builder;
+   package Naming   renames GtkAda_Shared.Naming;
+   package Compiler renames GtkAda_Shared.Compiler;
+   package Binder   renames GtkAda_Shared.Binder;
+   package IDE      renames GtkAda_Shared.IDE;
+
+   package Linker is
+      --  The sanitizer switches link the AddressSanitizer runtime into
+      --  every executable that uses an instrumented library.
+      for Linker_Options use Gtk_Rpath_Link & GtkAda_Shared.Gtk_Libs
+        & GtkAda_Shared.Sanitizer_Switches;
+   end Linker;
+
+   package Install is
+      for Artifacts ("share/doc/gtkada/gtkada_ug") use
+        ("docs/gtkada_ug/_build/html/*",
+         "docs/gtkada_ug/_build/latex/GtkAda.pdf");
+      for Artifacts ("share/doc/gtkada") use
+        ("docs/gtkada_rm/gtkada_rm");
+   end Install;
+
+   package Coverage is
+      --  The C instrumented files do not compile at the moment. Leave
+      --  them out of coverage for now.
+      for Excluded_Source_Files use ("misc.c", "misc_generated.c");
+   end Coverage;
+
+end GtkAda;

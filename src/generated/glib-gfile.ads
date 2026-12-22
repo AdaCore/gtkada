@@ -91,9 +91,9 @@
 --
 --  Some Glib.GFile.Gfile operations almost always take a noticeable amount of
 --  time, and so do not have synchronous analogs. Notable cases include: -
---  g_file_mount_mountable to mount a mountable file. -
---  g_file_unmount_mountable_with_operation to unmount a mountable file. -
---  g_file_eject_mountable_with_operation to eject a mountable file.
+--  Glib.GFile.Mount_Mountable to mount a mountable file. -
+--  Glib.GFile.Unmount_Mountable_With_Operation to unmount a mountable file. -
+--  Glib.GFile.Eject_Mountable_With_Operation to eject a mountable file.
 --
 --  ## Entity Tags # {gfile-etag}
 --
@@ -109,16 +109,25 @@
 --  ownership to the caller; release the file with
 --
 --  Glib.Object.Unref (Glib.Types.To_Object (File));
+--
+--  <gtkada_demo>create_data_lists.adb</gtkada_demo>
 
 pragma Warnings (Off, "*is already use-visible*");
+with Ada.Strings.Unbounded;   use Ada.Strings.Unbounded;
 with GNAT.Strings;            use GNAT.Strings;
+limited with Glib.App_Info;
 with Glib.Bytes;              use Glib.Bytes;
 with Glib.Cancellable;        use Glib.Cancellable;
 with Glib.Error;              use Glib.Error;
 with Glib.File_IO_Stream;     use Glib.File_IO_Stream;
 with Glib.File_Info;          use Glib.File_Info;
 with Glib.File_Input_Stream;  use Glib.File_Input_Stream;
+limited with Glib.File_Monitors;
 with Glib.File_Output_Stream; use Glib.File_Output_Stream;
+with Glib.GEnums;             use Glib.GEnums;
+limited with Glib.GFile_Enumerators;
+with Glib.GMountOperations;   use Glib.GMountOperations;
+limited with Glib.GMounts;
 with Glib.GSlist;             use Glib.GSlist;
 with Glib.Generic_Properties; use Glib.Generic_Properties;
 with Glib.Glist;              use Glib.Glist;
@@ -163,6 +172,9 @@ package Glib.GFile is
    package Gfile_List is new Generic_List (Glib.GFile.Gfile);
 
    package Gfile_SList is new Generic_SList (Glib.GFile.Gfile);
+
+   type GFile_Array is array (Positive range <>) of GFile;
+   pragma Convention (C, GFile_Array);
 
    ---------------
    -- Callbacks --
@@ -513,6 +525,113 @@ package Glib.GFile is
    --  @return a new Glib.GFile.Gfile that is a duplicate of the given
    --  Glib.GFile.Gfile.
 
+   procedure Eject_Mountable_With_Operation
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Unmount_Flags;
+       Mount_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback);
+   --  Starts an asynchronous eject on a mountable. When this operation has
+   --  completed, Callback will be called with User_User data, and the
+   --  operation can be finalized with
+   --  Glib.GFile.Eject_Mountable_With_Operation_Finish.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  Since: gtk+ 2.22
+   --  @param Flags flags affecting the operation
+   --  @param Mount_Operation a Glib.GMountOperations.Gmount_Operation, or
+   --  null to avoid user interaction
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied
+
+   function Eject_Mountable_With_Operation_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean;
+   --  Finishes an asynchronous eject operation started by
+   --  Glib.GFile.Eject_Mountable_With_Operation.
+   --  Since: gtk+ 2.22
+   --  @param Result a Glib.G_Async_Result
+   --  @param Error the return location for a recoverable error
+   --  @return True if the File was ejected successfully. False otherwise.
+
+   function Enumerate_Children
+      (Self        : Gfile;
+       Attributes  : UTF8_String;
+       Flags       : GFile_Query_Info_Flags;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError)
+       return Glib.GFile_Enumerators.Gfile_Enumerator;
+   --  Gets the requested information about the files in a directory. The
+   --  result is a Glib.GFile_Enumerators.Gfile_Enumerator object that will
+   --  give out Glib.File_Info.Gfile_Info objects for all the files in the
+   --  directory.
+   --  The Attributes value is a string that specifies the file attributes
+   --  that should be gathered. It is not an error if it's not possible to read
+   --  a particular requested attribute from a file - it just won't be set.
+   --  Attributes should be a comma-separated list of attributes or attribute
+   --  wildcards. The wildcard "*" means all attributes, and a wildcard like
+   --  "standard::*" means all attributes in the standard namespace. An example
+   --  attribute query be "standard::*,owner::user". The standard attributes
+   --  are available as defines, like G_FILE_ATTRIBUTE_STANDARD_NAME.
+   --  G_FILE_ATTRIBUTE_STANDARD_NAME should always be specified if you plan to
+   --  call Glib.GFile_Enumerators.Get_Child or Glib.GFile_Enumerators.Iterate
+   --  on the returned enumerator.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  If the file does not exist, the G_IO_ERROR_NOT_FOUND error will be
+   --  returned. If the file is not a directory, the G_IO_ERROR_NOT_DIRECTORY
+   --  error will be returned. Other errors are possible too.
+   --  @param Attributes an attribute query string
+   --  @param Flags a set of Glib.GFile.GFile_Query_Info_Flags
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Error the return location for a recoverable error
+   --  @return A Glib.GFile_Enumerators.Gfile_Enumerator if successful, null
+   --  on error. Free the returned object with g_object_unref. Has
+   --  transfer-ownership='full'.
+
+   procedure Enumerate_Children_Async
+      (Self        : Gfile;
+       Attributes  : UTF8_String;
+       Flags       : GFile_Query_Info_Flags;
+       Io_Priority : Glib.Gint;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback    : Gasync_Ready_Callback);
+   --  Asynchronously gets the requested information about the files in a
+   --  directory. The result is a Glib.GFile_Enumerators.Gfile_Enumerator
+   --  object that will give out Glib.File_Info.Gfile_Info objects for all the
+   --  files in the directory.
+   --  For more details, see Glib.GFile.Enumerate_Children which is the
+   --  synchronous version of this call.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Enumerate_Children_Finish to get the result of the
+   --  operation.
+   --  @param Attributes an attribute query string
+   --  @param Flags a set of Glib.GFile.GFile_Query_Info_Flags
+   --  @param Io_Priority the [I/O priority][io-priority] of the request
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied
+
+   function Enumerate_Children_Finish
+      (Self  : Gfile;
+       Res   : Glib.G_Async_Result;
+       Error : out Glib.Error.GError)
+       return Glib.GFile_Enumerators.Gfile_Enumerator;
+   --  Finishes an async enumerate children operation. See
+   --  Glib.GFile.Enumerate_Children_Async.
+   --  @param Res a Glib.G_Async_Result
+   --  @param Error the return location for a recoverable error
+   --  @return a Glib.GFile_Enumerators.Gfile_Enumerator or null if an error
+   --  occurred. Free the returned object with g_object_unref. Has
+   --  transfer-ownership='full'.
+
    function Equal (Self : Gfile; File2 : Gfile) return Boolean;
    --  Checks if the two given GFiles refer to the same file.
    --  Note that two GFiles that differ can still refer to the same file on
@@ -520,6 +639,53 @@ package Glib.GFile is
    --  This call does no blocking I/O.
    --  @param File2 the second Glib.GFile.Gfile
    --  @return True if File1 and File2 are equal.
+
+   function Find_Enclosing_Mount
+      (Self        : Gfile;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError) return Glib.GMounts.Gmount;
+   --  Gets a Glib.GMounts.Gmount for the Glib.GFile.Gfile.
+   --  Glib.GMounts.Gmount is returned only for user interesting locations,
+   --  see Gvolume.Monitor.Gvolume_Monitor. If the GFile_Iface for File does
+   --  not have a mount, Error will be set to G_IO_ERROR_NOT_FOUND and null
+   --  will be returned.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Error the return location for a recoverable error
+   --  @return a Glib.GMounts.Gmount where the File is located or null on
+   --  error. Free the returned object with g_object_unref.
+
+   procedure Find_Enclosing_Mount_Async
+      (Self        : Gfile;
+       Io_Priority : Glib.Gint;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback    : Gasync_Ready_Callback);
+   --  Asynchronously gets the mount for the file.
+   --  For more details, see Glib.GFile.Find_Enclosing_Mount which is the
+   --  synchronous version of this call.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Find_Enclosing_Mount_Finish to get the result of the
+   --  operation.
+   --  @param Io_Priority the [I/O priority][io-priority] of the request
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied
+
+   function Find_Enclosing_Mount_Finish
+      (Self  : Gfile;
+       Res   : Glib.G_Async_Result;
+       Error : out Glib.Error.GError) return Glib.GMounts.Gmount;
+   pragma Import (C, Find_Enclosing_Mount_Finish, "g_file_find_enclosing_mount_finish");
+   --  Finishes an asynchronous find mount request. See
+   --  Glib.GFile.Find_Enclosing_Mount_Async.
+   --  @param Res a Glib.G_Async_Result
+   --  @param Error the return location for a recoverable error
+   --  @return Glib.GMounts.Gmount for given File or null on error. Free the
+   --  returned object with g_object_unref.
 
    function Get_Basename (Self : Gfile) return UTF8_String;
    --  Gets the base name (the last component of the path) for a given
@@ -680,7 +846,7 @@ package Glib.GFile is
    function Load_Bytes
       (Self        : Gfile;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
-       Etag_Out    : access UTF8_String := null;
+       Etag_Out    : access Ada.Strings.Unbounded.Unbounded_String := null;
        Error       : out Glib.Error.GError) return Glib.Bytes.Gbytes;
    --  Loads the contents of File and returns it as Glib.Bytes.Gbytes.
    --  If File is a resource:// based URI, the resulting bytes will reference
@@ -718,7 +884,7 @@ package Glib.GFile is
    function Load_Bytes_Finish
       (Self     : Gfile;
        Result   : Glib.G_Async_Result;
-       Etag_Out : access UTF8_String := null;
+       Etag_Out : access Ada.Strings.Unbounded.Unbounded_String := null;
        Error    : out Glib.Error.GError) return Glib.Bytes.Gbytes;
    --  Completes an asynchronous request to Glib.GFile.Load_Bytes_Async.
    --  For resources, Etag_Out will be set to null.
@@ -847,6 +1013,145 @@ package Glib.GFile is
    --  @param Error the return location for a recoverable error
    --  @return True on successful directory creation, False otherwise.
 
+   function Monitor
+      (Self        : Gfile;
+       Flags       : Glib.GEnums.GFile_Monitor_Flags;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError)
+       return Glib.File_Monitors.Gfile_Monitor;
+   --  Obtains a file or directory monitor for the given file, depending on
+   --  the type of the file.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  Since: gtk+ 2.18
+   --  @param Flags a set of Glib.GEnums.GFile_Monitor_Flags
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Error the return location for a recoverable error
+   --  @return a Glib.File_Monitors.Gfile_Monitor for the given File, or null
+   --  on error. Free the returned object with g_object_unref. Has
+   --  transfer-ownership='full'.
+
+   function Monitor_Directory
+      (Self        : Gfile;
+       Flags       : Glib.GEnums.GFile_Monitor_Flags;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError)
+       return Glib.File_Monitors.Gfile_Monitor;
+   --  Obtains a directory monitor for the given file. This may fail if
+   --  directory monitoring is not supported.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  It does not make sense for Flags to contain
+   --  Glib.GEnums.G_File_Monitor_Watch_Hard_Links, since hard links can not be
+   --  made to directories. It is not possible to monitor all the files in a
+   --  directory for changes made via hard links; if you want to do this then
+   --  you must register individual watches with Glib.GFile.Monitor.
+   --  @param Flags a set of Glib.GEnums.GFile_Monitor_Flags
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Error the return location for a recoverable error
+   --  @return a Glib.File_Monitors.Gfile_Monitor for the given File, or null
+   --  on error. Free the returned object with g_object_unref. Has
+   --  transfer-ownership='full'.
+
+   function Monitor_File
+      (Self        : Gfile;
+       Flags       : Glib.GEnums.GFile_Monitor_Flags;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError)
+       return Glib.File_Monitors.Gfile_Monitor;
+   --  Obtains a file monitor for the given file. If no file notification
+   --  mechanism exists, then regular polling of the file is used.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  If Flags contains Glib.GEnums.G_File_Monitor_Watch_Hard_Links then the
+   --  monitor will also attempt to report changes made to the file via another
+   --  filename (ie, a hard link). Without this flag, you can only rely on
+   --  changes made through the filename contained in File to be reported.
+   --  Using this flag may result in an increase in resource usage, and may not
+   --  have any effect depending on the Glib.File_Monitors.Gfile_Monitor
+   --  backend and/or filesystem type.
+   --  @param Flags a set of Glib.GEnums.GFile_Monitor_Flags
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Error the return location for a recoverable error
+   --  @return a Glib.File_Monitors.Gfile_Monitor for the given File, or null
+   --  on error. Free the returned object with g_object_unref. Has
+   --  transfer-ownership='full'.
+
+   procedure Mount_Enclosing_Volume
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Mount_Flags;
+       Mount_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback);
+   --  Starts a Mount_Operation, mounting the volume that contains the file
+   --  Location.
+   --  When this operation has completed, Callback will be called with
+   --  User_User data, and the operation can be finalized with
+   --  Glib.GFile.Mount_Enclosing_Volume_Finish.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  @param Flags flags affecting the operation
+   --  @param Mount_Operation a Glib.GMountOperations.Gmount_Operation or null
+   --  to avoid user interaction
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied, or null
+
+   function Mount_Enclosing_Volume_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean;
+   --  Finishes a mount operation started by
+   --  Glib.GFile.Mount_Enclosing_Volume.
+   --  @param Result a Glib.G_Async_Result
+   --  @param Error the return location for a recoverable error
+   --  @return True if successful. If an error has occurred, this function
+   --  will return False and set Error appropriately if present.
+
+   procedure Mount_Mountable
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Mount_Flags;
+       Mount_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback);
+   --  Mounts a file of type G_FILE_TYPE_MOUNTABLE. Using Mount_Operation, you
+   --  can request callbacks when, for instance, passwords are needed during
+   --  authentication.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Mount_Mountable_Finish to get the result of the
+   --  operation.
+   --  @param Flags flags affecting the operation
+   --  @param Mount_Operation a Glib.GMountOperations.Gmount_Operation, or
+   --  null to avoid user interaction
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied
+
+   function Mount_Mountable_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Gfile;
+   pragma Import (C, Mount_Mountable_Finish, "g_file_mount_mountable_finish");
+   --  Finishes a mount operation. See Glib.GFile.Mount_Mountable for details.
+   --  Finish an asynchronous mount operation that was started with
+   --  Glib.GFile.Mount_Mountable.
+   --  @param Result a Glib.G_Async_Result
+   --  @param Error the return location for a recoverable error
+   --  @return a Glib.GFile.Gfile or null on error. Free the returned object
+   --  with g_object_unref.
+
    procedure Move_Async_With_Closures
       (Self                      : Gfile;
        Destination               : Gfile;
@@ -931,6 +1236,78 @@ package Glib.GFile is
    --  Since: gtk+ 2.56
    --  @return string containing the Glib.GFile.Gfile's path, or null if no
    --  such path exists. The returned string is owned by File.
+
+   procedure Poll_Mountable
+      (Self        : Gfile;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback    : Gasync_Ready_Callback);
+   --  Polls a file of type Glib.File_Info.G_File_Type_Mountable.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Mount_Mountable_Finish to get the result of the
+   --  operation.
+   --  Use poll_mountable_finish to get the result of the operation.
+   --  Since: gtk+ 2.22
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied, or null
+
+   function Poll_Mountable_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean;
+   --  Finishes a poll operation. See Glib.GFile.Poll_Mountable for details.
+   --  Finish an asynchronous poll operation that was polled with
+   --  Glib.GFile.Poll_Mountable.
+   --  Since: gtk+ 2.22
+   --  @param Result a Glib.G_Async_Result
+   --  @param Error the return location for a recoverable error
+   --  @return True if the operation finished successfully. False otherwise.
+
+   function Query_Default_Handler
+      (Self        : Gfile;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError) return Glib.App_Info.Gapp_Info;
+   --  Returns the Glib.App_Info.Gapp_Info that is registered as the default
+   --  application to handle the file specified by File.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Error the return location for a recoverable error
+   --  @return a Glib.App_Info.Gapp_Info if the handle was found, null if
+   --  there were errors. When you are done with it, release it with
+   --  g_object_unref
+
+   procedure Query_Default_Handler_Async
+      (Self        : Gfile;
+       Io_Priority : Glib.Gint;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback    : Gasync_Ready_Callback);
+   --  Async version of Glib.GFile.Query_Default_Handler.
+   --  Since: gtk+ 2.60
+   --  @param Io_Priority the [I/O priority][io-priority] of the request
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  done
+
+   function Query_Default_Handler_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Glib.App_Info.Gapp_Info;
+   pragma Import (C, Query_Default_Handler_Finish, "g_file_query_default_handler_finish");
+   --  Finishes a Glib.GFile.Query_Default_Handler_Async operation.
+   --  Since: gtk+ 2.60
+   --  @param Result a Glib.G_Async_Result
+   --  @param Error the return location for a recoverable error
+   --  @return a Glib.App_Info.Gapp_Info if the handle was found, null if
+   --  there were errors. When you are done with it, release it with
+   --  g_object_unref
 
    function Query_Exists
       (Self        : Gfile;
@@ -1248,7 +1625,7 @@ package Glib.GFile is
        Etag        : UTF8_String := "";
        Make_Backup : Boolean;
        Flags       : GFile_Create_Flags;
-       New_Etag    : access UTF8_String := null;
+       New_Etag    : access Ada.Strings.Unbounded.Unbounded_String := null;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
        Error       : out Glib.Error.GError) return Boolean;
    --  Replaces the contents of File with Contents of Length bytes.
@@ -1335,7 +1712,7 @@ package Glib.GFile is
    function Replace_Contents_Finish
       (Self     : Gfile;
        Res      : Glib.G_Async_Result;
-       New_Etag : access UTF8_String := null;
+       New_Etag : access Ada.Strings.Unbounded.Unbounded_String := null;
        Error    : out Glib.Error.GError) return Boolean;
    --  Finishes an asynchronous replace of the given File. See
    --  Glib.GFile.Replace_Contents_Async. Sets New_Etag to the new entity tag
@@ -1436,6 +1813,30 @@ package Glib.GFile is
    --  @param Relative_Path a given relative path string
    --  @return a Glib.GFile.Gfile for the resolved path.
 
+   function Set_Attribute
+      (Self        : Gfile;
+       Attribute   : UTF8_String;
+       The_Type    : Glib.GEnums.GFile_Attribute_Type;
+       Value_P     : System.Address;
+       Flags       : GFile_Query_Info_Flags;
+       Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
+       Error       : out Glib.Error.GError) return Boolean;
+   --  Sets an attribute in the file with attribute name Attribute to Value_P.
+   --  Some attributes can be unset by setting Type to Glib.GEnums.Invalid and
+   --  Value_P to null.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  @param Attribute a string containing the attribute's name
+   --  @param The_Type The type of the attribute
+   --  @param Value_P a pointer to the value (or the pointer itself if the
+   --  type is a pointer type)
+   --  @param Flags a set of Glib.GFile.GFile_Query_Info_Flags
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Error the return location for a recoverable error
+   --  @return True if the attribute was set, False otherwise.
+
    function Set_Attribute_Byte_String
       (Self        : Gfile;
        Attribute   : UTF8_String;
@@ -1443,9 +1844,8 @@ package Glib.GFile is
        Flags       : GFile_Query_Info_Flags;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
        Error       : out Glib.Error.GError) return Boolean;
-   --  Sets Attribute of type G_FILE_ATTRIBUTE_TYPE_BYTE_STRING to Value. If
-   --  Attribute is of a different type, this operation will fail, returning
-   --  False.
+   --  Sets Attribute of type Glib.GEnums.Byte_String to Value. If Attribute
+   --  is of a different type, this operation will fail, returning False.
    --  If Cancellable is not null, then the operation can be cancelled by
    --  triggering the cancellable object from another thread. If the operation
    --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
@@ -1465,8 +1865,8 @@ package Glib.GFile is
        Flags       : GFile_Query_Info_Flags;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
        Error       : out Glib.Error.GError) return Boolean;
-   --  Sets Attribute of type G_FILE_ATTRIBUTE_TYPE_INT32 to Value. If
-   --  Attribute is of a different type, this operation will fail.
+   --  Sets Attribute of type Glib.GEnums.Int32 to Value. If Attribute is of a
+   --  different type, this operation will fail.
    --  If Cancellable is not null, then the operation can be cancelled by
    --  triggering the cancellable object from another thread. If the operation
    --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
@@ -1486,8 +1886,8 @@ package Glib.GFile is
        Flags       : GFile_Query_Info_Flags;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
        Error       : out Glib.Error.GError) return Boolean;
-   --  Sets Attribute of type G_FILE_ATTRIBUTE_TYPE_INT64 to Value. If
-   --  Attribute is of a different type, this operation will fail.
+   --  Sets Attribute of type Glib.GEnums.Int64 to Value. If Attribute is of a
+   --  different type, this operation will fail.
    --  If Cancellable is not null, then the operation can be cancelled by
    --  triggering the cancellable object from another thread. If the operation
    --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
@@ -1506,8 +1906,8 @@ package Glib.GFile is
        Flags       : GFile_Query_Info_Flags;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
        Error       : out Glib.Error.GError) return Boolean;
-   --  Sets Attribute of type G_FILE_ATTRIBUTE_TYPE_STRING to Value. If
-   --  Attribute is of a different type, this operation will fail.
+   --  Sets Attribute of type Glib.GEnums.String to Value. If Attribute is of
+   --  a different type, this operation will fail.
    --  If Cancellable is not null, then the operation can be cancelled by
    --  triggering the cancellable object from another thread. If the operation
    --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
@@ -1526,8 +1926,8 @@ package Glib.GFile is
        Flags       : GFile_Query_Info_Flags;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
        Error       : out Glib.Error.GError) return Boolean;
-   --  Sets Attribute of type G_FILE_ATTRIBUTE_TYPE_UINT32 to Value. If
-   --  Attribute is of a different type, this operation will fail.
+   --  Sets Attribute of type Glib.GEnums.Uint32 to Value. If Attribute is of
+   --  a different type, this operation will fail.
    --  If Cancellable is not null, then the operation can be cancelled by
    --  triggering the cancellable object from another thread. If the operation
    --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
@@ -1547,8 +1947,8 @@ package Glib.GFile is
        Flags       : GFile_Query_Info_Flags;
        Cancellable : access Glib.Cancellable.Gcancellable_Record'Class;
        Error       : out Glib.Error.GError) return Boolean;
-   --  Sets Attribute of type G_FILE_ATTRIBUTE_TYPE_UINT64 to Value. If
-   --  Attribute is of a different type, this operation will fail.
+   --  Sets Attribute of type Glib.GEnums.Uint64 to Value. If Attribute is of
+   --  a different type, this operation will fail.
    --  If Cancellable is not null, then the operation can be cancelled by
    --  triggering the cancellable object from another thread. If the operation
    --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
@@ -1604,9 +2004,8 @@ package Glib.GFile is
    --  target values, not stopping on the first error.
    --  If there is any error during this operation then Error will be set to
    --  the first error. Error on particular fields are flagged by setting the
-   --  "status" field in the attribute value to
-   --  G_FILE_ATTRIBUTE_STATUS_ERROR_SETTING, which means you can also detect
-   --  further errors.
+   --  "status" field in the attribute value to Glib.GEnums.Error_Setting,
+   --  which means you can also detect further errors.
    --  If Cancellable is not null, then the operation can be cancelled by
    --  triggering the cancellable object from another thread. If the operation
    --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
@@ -1671,6 +2070,77 @@ package Glib.GFile is
    --  @return a Glib.GFile.Gfile or null on error. Free the returned object
    --  with g_object_unref.
 
+   procedure Start_Mountable
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GDrive_Start_Flags;
+       Start_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback);
+   --  Starts a file of type Glib.File_Info.G_File_Type_Mountable. Using
+   --  Start_Operation, you can request callbacks when, for instance, passwords
+   --  are needed during authentication.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Mount_Mountable_Finish to get the result of the
+   --  operation.
+   --  Use start_mountable_finish to get the result of the operation.
+   --  Since: gtk+ 2.22
+   --  @param Flags flags affecting the operation
+   --  @param Start_Operation a Glib.GMountOperations.Gmount_Operation, or
+   --  null to avoid user interaction
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied, or null
+
+   function Start_Mountable_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean;
+   --  Finishes a start operation. See Glib.GFile.Start_Mountable for details.
+   --  Finish an asynchronous start operation that was started with
+   --  Glib.GFile.Start_Mountable.
+   --  Since: gtk+ 2.22
+   --  @param Result a Glib.G_Async_Result
+   --  @param Error the return location for a recoverable error
+   --  @return True if the operation finished successfully. False otherwise.
+
+   procedure Stop_Mountable
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Unmount_Flags;
+       Mount_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback);
+   --  Stops a file of type Glib.File_Info.G_File_Type_Mountable.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call Glib.GFile.Stop_Mountable_Finish to get the result of the
+   --  operation.
+   --  Since: gtk+ 2.22
+   --  @param Flags flags affecting the operation
+   --  @param Mount_Operation a Glib.GMountOperations.Gmount_Operation, or
+   --  null to avoid user interaction.
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied, or null
+
+   function Stop_Mountable_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean;
+   --  Finishes a stop operation, see Glib.GFile.Stop_Mountable for details.
+   --  Finish an asynchronous stop operation that was started with
+   --  Glib.GFile.Stop_Mountable.
+   --  Since: gtk+ 2.22
+   --  @param Result a Glib.G_Async_Result
+   --  @param Error the return location for a recoverable error
+   --  @return True if the operation finished successfully. False otherwise.
+
    function Supports_Thread_Contexts (Self : Gfile) return Boolean;
    --  Checks if File supports [thread-default
    --  contexts][g-main-context-push-thread-default-context]. If this returns
@@ -1721,6 +2191,42 @@ package Glib.GFile is
    --  @param Result a Glib.G_Async_Result
    --  @param Error the return location for a recoverable error
    --  @return True on successful trash, False otherwise.
+
+   procedure Unmount_Mountable_With_Operation
+      (Self            : Gfile;
+       Flags           : Glib.GEnums.GMount_Unmount_Flags;
+       Mount_Operation : access Glib.GMountOperations.Gmount_Operation_Record'Class;
+       Cancellable     : access Glib.Cancellable.Gcancellable_Record'Class;
+       Callback        : Gasync_Ready_Callback);
+   --  Unmounts a file of type Glib.File_Info.G_File_Type_Mountable.
+   --  If Cancellable is not null, then the operation can be cancelled by
+   --  triggering the cancellable object from another thread. If the operation
+   --  was cancelled, the error G_IO_ERROR_CANCELLED will be returned.
+   --  When the operation is finished, Callback will be called. You can then
+   --  call g_file_unmount_mountable_finish to get the result of the operation.
+   --  Use unmount_mountable_with_operation_finish to get the result of the
+   --  operation.
+   --  Since: gtk+ 2.22
+   --  @param Flags flags affecting the operation
+   --  @param Mount_Operation a Glib.GMountOperations.Gmount_Operation, or
+   --  null to avoid user interaction
+   --  @param Cancellable optional Glib.Cancellable.Gcancellable object, null
+   --  to ignore
+   --  @param Callback a Gasync_Ready_Callback to call when the request is
+   --  satisfied
+
+   function Unmount_Mountable_With_Operation_Finish
+      (Self   : Gfile;
+       Result : Glib.G_Async_Result;
+       Error  : out Glib.Error.GError) return Boolean;
+   --  Finishes an unmount operation, see
+   --  Glib.GFile.Unmount_Mountable_With_Operation for details.
+   --  Finish an asynchronous unmount operation that was started with
+   --  Glib.GFile.Unmount_Mountable_With_Operation.
+   --  Since: gtk+ 2.22
+   --  @param Result a Glib.G_Async_Result
+   --  @param Error the return location for a recoverable error
+   --  @return True if the operation finished successfully. False otherwise.
 
    procedure New_Tmp_Async
       (Tmpl        : UTF8_String := "";
@@ -1800,8 +2306,8 @@ package Glib.GFile is
    --  function with string from argv as it is passed to main.
    --  g_win32_get_command_line will return a UTF-8 version of the commandline.
    --  Glib.Application.Gapplication also uses UTF-8 but
-   --  g_application_command_line_create_file_for_arg may be more useful for
-   --  you there. It is also always possible to use this function with
+   --  Glib.Application.Create_File_For_Arg may be more useful for you there.
+   --  It is also always possible to use this function with
    --  Glib.Option.Goption_Context arguments of type
    --  Glib.Option.G_Option_Arg_Filename.
    --  @param Arg a command line string
@@ -1818,7 +2324,7 @@ package Glib.GFile is
    --  instead of using the current working directory of the process.
    --  This is useful if the commandline argument was given in a context other
    --  than the invocation of the current process.
-   --  See also g_application_command_line_create_file_for_arg.
+   --  See also Glib.Application.Create_File_For_Arg.
    --  Since: gtk+ 2.36
    --  @param Arg a command line string
    --  @param Cwd the current working directory of the commandline

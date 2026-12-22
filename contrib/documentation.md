@@ -1,18 +1,35 @@
+
 # TOML override schema for the GtkAda binding generator
 
 The GtkAda bindings under `src/generated/` are produced by
 `contrib/binding.py`, which merges two sources of truth:
 
-* the `.gir` files under `contrib/` (one per GObject-introspection
-  namespace: GLib, GObject, Gtk, Gdk, Pango, Gio), which describe what
+* the `.gir` files under [contrib](.) (one per GObject-introspection
+  namespace: GLib, GObject, Gtk, Gdk, GdkPixbuf, Pango, Gio), which describe what
   the C library exposes; and
 * per-package `.toml` override files under
-  [`contrib/binding/packages/`](packages/), which describe what the
+  [packages/](binding/packages), which describe what the
   Ada surface should look like.
 
 This document is the reference for those `.toml` files. For an
 architectural overview of the generator pipeline see the module
-docstring at the top of [`contrib/binding.py`](binding.py).
+docstring at the top of [`binding.py`](binding.py).
+
+
+## Table of contents
+
+1. [Pipeline at a glance](#pipeline-at-a-glance)
+2. [Enabling a type for binding](#enabling-a-type-for-binding)
+3. [Adding or refining a binding](#adding-or-refining-a-binding)
+4. [Package-level attributes](#package-level-attributes)
+5. [`[doc]` — package documentation](#doc--package-documentation)
+6. [`[[parameter]]` — default parameter overrides](#parameter--default-parameter-overrides)
+7. [`[[method]]` / `[[function]]` / `[[callback]]` / `[[virtual_method]]`](#method--function--callback--virtual_method--subprogram-overrides)
+    1. [`[[method.parameter]]` — per-parameter overrides](#methodparameter--per-parameter-overrides)
+    2. [`[method.doc]` — per-method documentation](#methoddoc--per-method-documentation)
+8. [Type declarations injected into the package](#type-declarations-injected-into-the-package)
+9. [`[extra]` — verbatim Ada/C injections](#extra--verbatim-adac-injections)
+10. [Overriding GObject virtual methods (custom widgets)](#overriding-gobject-virtual-methods-custom-widgets)
 
 ## Pipeline at a glance
 
@@ -33,6 +50,13 @@ GIR files and the TOML directory, then runs `gnatchop` to split the
 concatenated `tmp.ada` into one spec and one body per Ada package. The
 companion C file holds the small amount of glue needed to wire Ada
 virtual-method handlers into the GObject vtables.
+
+The C type determines the imported ABI even when GIR gives two types the
+same introspection name. In particular, `gboolean` and `_Bool` both expose
+Ada `Boolean`, but the former uses `Glib.Gboolean` (a C `int`) and the
+latter uses `Interfaces.C.C_bool` (C99 `_Bool`) in C profiles.
+Keep that distinction in type mappings and overrides: reading a `_Bool`
+result as an integer can mistake unspecified upper register bits for true.
 
 ## Enabling a type for binding
 
@@ -98,6 +122,46 @@ flags pointing at the spot that needs an override:
 | A `printf`-style method missing entirely, with `No binding for <name>: varargs` on the generator's output | recover it with a `varargs` parameter defaulting to a trailing NULL — see [Recovering a varargs subprogram](#recovering-a-varargs-subprogram) |
 | A method whose type would make two packages with each other | break the cycle with a [`limited with`](#extrawith_spec--extra-with-clauses-in-the-spec) in one spec plus a plain `with` in its body |
 
+Signal handler types are named `Cb_<Self>_<Params>_<Return>`, and shared by
+every signal of a package with the same profile. A nullable parameter (GIR
+`nullable="1"` or `allow-none="1"`) has `_Or_Null` appended to its type in
+that name, as in `Cb_Gtk_List_Box_Gtk_List_Box_Row_Or_Null_Void`, so that two
+signals differing only in nullability, such as `Gtk.List_Box`'s
+`row-activated` and `row-selected`, get distinct handler types: `access`
+for the nullable parameter, `not null access` for the other.
+
+Both typed and GObject-slot signal marshallers contain callback exceptions
+and report them through `Gtkada.Bindings.Process_Exception`. A return-valued
+callback is assigned to its result in the marshaller's statements, not in
+the result's initializer, which the marshaller's handler would not cover.
+On failure, the return `GValue` is reset to its type's default before
+reporting the exception: `False` for Boolean results, zero for flags such as
+`Gdk.Drag.Drag_Action`, and null for object results. No uninitialized Ada
+result is passed back to C. The reset matters for signals without an
+accumulator, such as `Gtk.Paned`'s action signals, whose handlers all write
+the same return value: without it, a raising handler would leave an earlier
+handler's result in place. With an accumulator, GLib resets the value
+between handlers itself.
+
+Keep a signal's generic GObject argument when its concrete type depends on
+the caller. For example, `GtkSignalListItemFactory`'s four lifecycle
+signals can receive `GtkListItem`, `GtkColumnViewCell`, or
+`GtkColumnViewRow` objects. Narrowing them to `GtkListItem*` in an override
+would make the marshaller reject column-view rows before invoking the Ada
+handler. Let the handler convert the GObject to its factory's item type.
+
+For an input signal array whose GIR `length` names a separate parameter,
+select a C-compatible, integer-indexed Ada array with a `type` override.
+The generated marshaller views the borrowed C storage with bounds
+`1 .. length`. Its component representation must match C directly, as
+`Glib.GFile.GFile_Array` does for an array of interface pointers; an array
+of Ada GObject wrappers would require element-by-element conversion.
+Hide the redundant length from the callback with `ada = ""`. The
+marshaller still reads that length and preserves the original GValue
+indices of subsequent arguments. `GApplication.toml`'s `::open` override
+is the worked example. The array and its elements remain owned by the
+signal emitter; the marshaller neither initializes nor frees them.
+
 When in doubt, look for a similar pattern in an existing TOML — many
 of the recipes you will need are already present in
 [`contrib/binding/packages/`](packages/). The legacy gtk3 overrides
@@ -129,33 +193,19 @@ at build time. One recurring case:
 * A `[[<table>]]` heading is an *array of tables*, repeatable.
 * "Default" is what the generator does when the key is missing.
 
-## Table of contents
-
-1. [Pipeline at a glance](#pipeline-at-a-glance)
-2. [Enabling a type for binding](#enabling-a-type-for-binding)
-3. [Adding or refining a binding](#adding-or-refining-a-binding)
-4. [Package-level attributes](#package-level-attributes)
-5. [`[doc]` — package documentation](#doc--package-documentation)
-6. [`[[parameter]]` — default parameter overrides](#parameter--default-parameter-overrides)
-7. [`[[method]]` / `[[function]]` / `[[callback]]` / `[[virtual_method]]`](#method--function--callback--virtual_method--subprogram-overrides)
-8. [`[[method.parameter]]` — per-parameter overrides](#methodparameter--per-parameter-overrides)
-9. [`[method.doc]` — per-method documentation](#methoddoc--per-method-documentation)
-10. [Type declarations injected into the package](#type-declarations-injected-into-the-package)
-11. [`[extra]` — verbatim Ada/C injections](#extra--verbatim-adac-injections)
-
 ## Package-level attributes
 
 These keys sit at the top level of the file.
 
-| Key            | Type   | Meaning                                                                                                       | Default |
-|----------------|--------|---------------------------------------------------------------------------------------------------------------|---------|
-| `bindtype`           | bool   | When `false`, no Ada type is emitted; only the methods are bound (useful for namespace-only packages).        | `true`  |
-| `ada_access_root`    | bool | When `true`, emit subtype access type from namespace package instead of declaring a new access type in the class package. | `false` |
+| Key | Type | Meaning | Default |
+| ---------------- | -------- | --------------------------------------------------------------------------------------------------------------- | --------- |
+| `bindtype` | bool | When `false`, no Ada type is emitted; only the methods are bound (useful for namespace-only packages). | `true` |
+| `ada_access_root` | bool | When `true`, emit subtype access type from namespace package instead of declaring a new access type in the class package. | `false` |
 | `ada_elaborate_body` | bool | When `true`, emit `pragma Elaborate_Body;` in the package spec. | `false` |
-| `into`               | string | C type of another package; the types and methods of *this* package are merged into the named package.         | unset   |
-| `ada`                | string | Override the Ada package name.                                                                                | derived from the C type |
-| `parent`             | string | Override the parent type of the widget type emitted by this package (GIR name).                               | from GIR |
-| `obsolescent`        | bool   | When `true`, the generated package gets `pragma Obsolescent`.                                                 | `false` |
+| `into` | string | C type of another package; the types and methods of *this* package are merged into the named package. | unset |
+| `ada` | string | Override the Ada package name. | derived from the C type |
+| `parent` | string | Override the parent type of the widget type emitted by this package (GIR name). | from GIR |
+| `obsolescent` | bool | When `true`, the generated package gets `pragma Obsolescent`. | `false` |
 
 ```toml
 # GtkHButtonBox.toml
@@ -210,9 +260,12 @@ ada  = "Button"
 These four arrays use **the same schema**; they only differ in which
 GIR node is matched.
 
-* `[[method]]` — match a `<method>`.
-* `[[function]]` — match a namespace-level `<function>` and add it
-  to the current Ada package.
+* `[[method]]` — match a `<method>`. Also, it can be used to override the
+body of generated `Internal_...` methods that call callbacks.
+* `[[function]]` — match a namespace-level `<function>` or a type's
+  `<constructor>` by C identifier and add it to the current Ada package.
+  This also exposes constructors of types declared through `[[record]]`,
+  whose methods are not otherwise generated (see `GOptionContext.toml`).
 * `[[callback]]` — match a `<callback>` referenced as a parameter.
 * `[[virtual_method]]` — match a `<virtual-method>`. For
   interfaces every virtual method is bound by default; for other
@@ -229,10 +282,12 @@ GIR node is matched.
 | `ada`                | string | Override the Ada subprogram name.                                                                                                                          |
 | `bind`               | bool   | When `false`, suppress the binding for this method (or, for inherited interface methods, suppress the inherited copy).                                     |
 | `obsolescent`        | bool   | When `true`, the generated subprogram gets `pragma Obsolescent`.                                                                                            |
-| `transfer_ownership` | string | `"full"` if the return value must be freed by the caller; `"none"` if the C library owns it.                                                                |
+| `transfer_ownership` | string | `"full"` if the caller owns the return value and its elements; `"container"` if only the container must be freed; `"none"` if the C library owns it.             |
 | `return_as_param`    | string | Replace the function's return value with an `out` parameter of this name.                    |
 | `return`             | string | Override the C type of the return value. Use `"void"` to turn a function into a procedure. To override the GIR's `@return` documentation use `[method.doc]` `extend` block (see `GtkListItem.toml`). |
+| `default_return`     | string | Default return value |
 | `classwide`          | bool   | When `true`, declare the subprogram class-wide rather than as a primitive operation.                                                                        |
+| `polymorphic`        | bool   | When `true`, this GObject constructor may return a subtype of its class; see [Polymorphic constructors](#polymorphic-constructors).                         |
 | `body`               | string | Hand-written body inserted after the `is` keyword (use `'''...'''`). Use `%(auto)s` inside the string to splice the automatic body in.                       |
 | `convention`         | string | Override the calling convention (e.g. `"C"`).                                                                                                              |
 
@@ -244,6 +299,12 @@ ada    = "Gtk_New"
 [[method]]
 id   = "gtk_button_new"
 bind = false
+
+[[method]]
+id = "Internal_Gdbus_Message_Filter_Function"
+body='''
+   Func (Get_User_Data (Source_Object, Stub_GObject), Res);
+'''
 ```
 
 A `return` override is also the cure for a GIR that declares a
@@ -261,6 +322,61 @@ return = "GObject*"
 extend = true
 text   = "@return The item displayed"
 ```
+
+For a borrowed `const GValue*` return, use
+`return = "Glib.Values.GValue_Const_Access"`, as in `GdkClipboard.toml` and
+`GdkDrop.toml`. `GValue` itself is a record, so using it as the imported
+return type would select the wrong C calling convention. The named
+access-to-constant type also avoids the accessibility check that a local
+anonymous access variable would trigger when an error wrapper returns it.
+The caller must respect the borrowed value's lifetime and must not unset
+or free it.
+
+For an owned record pointer that the caller must release explicitly,
+declare a named access type with `[[extra.type]]` and select it for the
+allocator's return and the release operation's input. `GdkRGBA.toml`
+uses `Gdk_RGBA_Access` for `Copy` and `Free`, while its `Copy` body
+passes a record input through `access constant Gdk_RGBA`. This preserves
+the allocation's identity; importing the return as a record would lose
+the pointer and use the wrong C return convention. Ordinary record-valued
+accessors can keep their existing mappings.
+
+### Polymorphic constructors
+
+A GObject constructor normally allocates a record of its own Ada type,
+then calls C and attaches the result to it. The Ada tag is therefore
+fixed before C has run. That is wrong for a constructor that may return
+a subtype of its class: `gtk_shortcut_trigger_parse_string` returns a
+`GtkAlternativeTrigger` for `"_U|<Shift>u"`, but its Ada object would
+still be a plain `Gtk_Shortcut_Trigger_Record`, and converting it to
+`Gtk_Alternative_Trigger` would raise `Constraint_Error`.
+
+Mark such constructors with `polymorphic = true`:
+
+```toml
+[[method]]
+id          = "gtk_shortcut_trigger_parse_string"
+ada         = "Gtk_New"
+polymorphic = true
+```
+
+Their `Gtk_New` procedure and function then call C first, and convert the
+result through `Glib.Object.Get_User_Data`, like ordinary GObject-valued
+functions. The Ada object gets the type registered for the C object's
+GType, an existing Ada object is reused, and a null C result gives null.
+The registration for a subtype happens when its package is elaborated.
+
+A polymorphic constructor has no `Initialize`. `Initialize` attaches the
+C result to a record that the caller already allocated, so it cannot give
+that record the tag of a subtype. Worse, the C result may be a singleton:
+`"never"` gives GTK's `GtkNeverTrigger`. If the singleton already has an
+Ada object, attaching it to the caller's record frees that object and
+leaves its handles dangling. If it has none yet, the caller's record
+becomes its Ada object for good, and `Gtk.Never_Trigger.Get` raises
+`Constraint_Error`.
+
+Only GObject constructors can be polymorphic; the generator rejects the
+key on a constructor of a boxed type, a render node or an expression.
 
 ### `[[method.parameter]]` — per-parameter overrides
 
@@ -286,6 +402,38 @@ name       = "label"
 default    = "\"\""
 allow_none = "1"
 ```
+
+Callback formals remain nullable by default: the GIR often omits
+`allow-none` even when null is valid (for example, to clear a default sort
+function). An explicit `allow-none="0"` in the GIR or a per-method
+`allow_none = "0"` override excludes null, as for
+`gdk_clipboard_read_async`: the generated formal is
+`Callback : not null Gasync_Ready_Callback`, so a null value raises
+`Constraint_Error` before calling C. Nullable callbacks retain the
+branch that forwards a null callback and user-data pointer to C.
+
+For a required callback with no GIR nullability annotation, also set
+`allow_none = "0"` explicitly, as for `gtk_expression_watch`'s `notify`.
+This excludes null in both the ordinary and generic user-data formals
+and omits their null-forwarding branches.
+
+Generic user-data wrappers follow the callback's GIR scope. With no C
+destroy-notify hook, a `scope="call"` closure is released after the C call,
+while a `scope="async"` closure remains alive until the completion callback
+returns. Cancellation still delivers that completion callback. If C provides
+a destroy-notify hook, that hook releases the closure instead. Passing a null
+callback creates no closure and does not call the generic's `Destroy` hook.
+
+The callback's GIR `destroy` attribute identifies the C destroy-notify
+parameter by its zero-based index, excluding the instance parameter. The
+generator uses this annotation before falling back to conventional parameter
+names for unannotated APIs. The Ada wrappers hide that parameter: the generic
+user-data form supplies its own notifier to call `Destroy` on the stored Ada
+value and free the private closure; the ordinary form passes no notifier for
+its borrowed callback address. For example, `Glib.Cancellable.Connect` takes
+only the cancellable and callback, while `Connect_User_Data.Connect` adds the
+Ada data and uses the generic `Destroy` for cleanup on disconnection,
+finalization, or immediate dispatch on an already-cancelled object.
 
 ### Recovering a varargs subprogram
 
@@ -394,6 +542,24 @@ name = "type"
 direction = "access"
 ```
 
+A scalar string output (`char **`, rather than an array of strings) uses
+`Ada.Strings.Unbounded.Unbounded_String`: the C callee chooses its length,
+so assigning it into a fixed-length `UTF8_String` could raise
+`Constraint_Error`. Optional string outputs keep the `access ... := null`
+profile. Supply an aliased unbounded string and its `'Access` to receive
+one, for example:
+
+```ada
+   Content_Type : aliased Ada.Strings.Unbounded.Unbounded_String;
+   --  ...
+   Stream := Texture.Load (32, Content_Type'Access, null, Error);
+```
+
+The wrapper copies a null C result as an empty unbounded string and frees
+the C allocation when the output has `transfer-ownership="full"`. Borrowed
+strings are copied without being freed. Virtual-method handler profiles
+continue to use C-compatible `access Gtkada.Types.Chars_Ptr` outputs.
+
 A `direction` pinned in the TOML always wins over the GIR, which is the
 escape hatch for the cases upstream annotates wrongly. Such a pin should
 carry `default = "null"` as well, so that the caller can leave the
@@ -408,6 +574,16 @@ name = "length"
 direction = "access"
 default = "null"
 ```
+
+Null-terminated C string arrays map to `GNAT.Strings.String_List`. A null
+array pointer becomes an empty list, even if the GIR omits its nullable
+annotation. Borrowed arrays are copied without freeing the C strings or
+array; full-transfer arrays are copied and freed. Container-transfer arrays
+are copied, then only the C pointer array is freed with `g_free`; the element
+strings stay with their C owner. This is how `Glib.Variant.Get_Strv`,
+`Get_Objv`, and `Get_Bytestring_Array` return independent Ada strings without
+invalidating the variant. In all three cases the caller must free each
+returned Ada string with `GNAT.Strings.Free`.
 
 #### Nullable instance parameters
 
@@ -531,7 +707,20 @@ until the generator is taught to quote conditionally.
 
 ### `[[property]]`
 
-Match a class `<property>` 
+Match a class `<property>`.
+
+Qualified GIR interface names are registered automatically from the XML
+namespace and interface name. Properties without a `c:type`, such as
+`GtkDirectoryList:file` with `<type name="Gio.File"/>`, therefore resolve
+to the interface's Ada type and use `Glib.Properties.Property_Interface`.
+No manual GIR-to-C mapping is needed; explicit mappings in `data.py` take
+precedence over the automatic registration.
+
+Opaque `gpointer` and `gconstpointer` properties use
+`Glib.Properties.Property_Address`. `Get_Property` returns a
+`System.Address`, and `Set_Property` accepts one. Both preserve the pointer
+without dereferencing it or taking ownership; the getter uses a
+`G_TYPE_POINTER` value.
 
 | Key             | Type   | Meaning                                              |
 |-----------------|--------|------------------------------------------------------|
@@ -550,10 +739,13 @@ Bind a `<record>` (or `<union>`) as an Ada record type.
 
 #### `[[record.field]]` — per-field type override
 
-| Key     | Type   | Meaning                                              |
-|---------|--------|------------------------------------------------------|
-| `name`  | string | **Required.** Field name as it appears in the GIR.   |
-| `ctype` | string | Override the C type for the field.                   |
+| Key       | Type   | Meaning                                            |
+|-----------|--------|----------------------------------------------------|
+| `name`    | string | **Required.** Field name as it appears in the GIR. |
+| `ctype`   | string | Override the C type for the field.                 |
+| `type`    | string | Override the Ada type directly (takes precedence over `ctype`).|
+| `text`    | string | Hand-written field type representation             |
+| `default` | string | Hand-written default value                         |
 
 #### `[[record.union]]` — union discriminant mapping
 
@@ -649,7 +841,9 @@ the two packages the other one already withs, and give the *other* one a
 | Key       | Type   | Meaning                                          | Default |
 |-----------|--------|--------------------------------------------------|---------|
 | `text`    | string | Code to insert.                                  |         |
-| `private` | bool   | Append to the private part rather than visible. | `false` |
+| `private` | bool   | Append to the private part rather than visible.  | `false` |
+| `before`  | string | Optional. Type name before which this one should be placed |         |
+| `format`  | bool   | Format the code                                  | `true`  |
 
 ### `[[extra.type]]` — map a C type to an Ada type
 
@@ -661,13 +855,25 @@ the naming table.
 |---------|--------|------------------------------------------------------------------------|
 | `ctype` | string | **Required.** C type name.                                             |
 | `ada`   | string | Ada type name.                                                          |
+| `override` | bool | Replace an existing type mapping; defaults to `false`.                |
 | `text`  | string | Optional Ada type declaration, placed after generated types but before subprograms. |
+| `link`  | string | Optional. Type name after which this one should be placed                        |
 
 ### `[[extra.gir_element]]` — splice raw GIR XML
 
 | Key   | Type   | Meaning                                                                       |
 |-------|--------|-------------------------------------------------------------------------------|
 | `xml` | string | XML element matching what would have appeared in the GIR file. Used to add a method or other GIR construct that the actual .gir does not expose. |
+
+A package-local `<gir:callback>` with the same `c:type` as a callback
+parameter takes precedence over the namespace's callback definition.
+Use this for untyped callbacks such as `GCallback`, whose C signature
+depends on the context. Declare every C argument in ABI order, including
+the signal instance and closure data, then use `[[callback.parameter]]`
+with `ada = ""` to hide arguments the Ada callback does not need. Both
+the ordinary and generic user-data adapters retain those C arguments.
+`GCancellable.toml` provides the `cancelled` signal's two-argument profile
+while keeping its existing no-argument Ada callback type.
 
 ```toml
 # GtkEnums.toml

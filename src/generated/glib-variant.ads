@@ -80,7 +80,7 @@
 --  Glib.Variant.Gvariant_Type for exceptions. (However,
 --  Glib.Variant.Gvariant's serialization format is not the same as the
 --  serialization format of a D-Bus message body: use
---  Gdbus.Message.Gdbus_Message, in the gio library, for those.)
+--  Glib.GDBus_Message.Gdbus_Message, in the gio library, for those.)
 --
 --  For space-efficiency, the Glib.Variant.Gvariant serialization format does
 --  not automatically include the variant's length, type or endianness, which
@@ -261,6 +261,7 @@
 
 pragma Warnings (Off, "*is already use-visible*");
 with GNAT.Strings;            use GNAT.Strings;
+with Glib.Bytes;              use Glib.Bytes;
 with Glib.Error;              use Glib.Error;
 with Glib.Generic_Properties; use Glib.Generic_Properties;
 with Glib.String;             use Glib.String;
@@ -441,6 +442,41 @@ package Glib.Variant is
    --  Since: gtk+ 2.24
    --  @param Value a Gdouble floating point value
 
+   procedure G_New_From_Bytes
+      (Self     : out Gvariant;
+       The_Type : Gvariant_Type;
+       Bytes    : Glib.Bytes.Gbytes;
+       Trusted  : Boolean);
+   --  Constructs a new serialized-mode Glib.Variant.Gvariant instance. This
+   --  is the inner interface for creation of new serialized values that gets
+   --  called from various functions in gvariant.c.
+   --  A reference is taken on Bytes.
+   --  The data in Bytes must be aligned appropriately for the Type being
+   --  loaded. Otherwise this function will internally create a copy of the
+   --  memory (since GLib 2.60) or (in older versions) fail and exit the
+   --  process.
+   --  Since: gtk+ 2.36
+   --  @param The_Type a Glib.Variant.Gvariant_Type
+   --  @param Bytes a Glib.Bytes.Gbytes
+   --  @param Trusted if the contents of Bytes are trusted
+
+   function Gvariant_New_From_Bytes
+      (The_Type : Gvariant_Type;
+       Bytes    : Glib.Bytes.Gbytes;
+       Trusted  : Boolean) return Gvariant;
+   --  Constructs a new serialized-mode Glib.Variant.Gvariant instance. This
+   --  is the inner interface for creation of new serialized values that gets
+   --  called from various functions in gvariant.c.
+   --  A reference is taken on Bytes.
+   --  The data in Bytes must be aligned appropriately for the Type being
+   --  loaded. Otherwise this function will internally create a copy of the
+   --  memory (since GLib 2.60) or (in older versions) fail and exit the
+   --  process.
+   --  Since: gtk+ 2.36
+   --  @param The_Type a Glib.Variant.Gvariant_Type
+   --  @param Bytes a Glib.Bytes.Gbytes
+   --  @param Trusted if the contents of Bytes are trusted
+
    procedure G_New_Handle (Self : out Gvariant; Value : Gint32);
    --  Creates a new handle Glib.Variant.Gvariant instance.
    --  By convention, handles are indexes into an array of file descriptors
@@ -581,26 +617,24 @@ package Glib.Variant is
    --  @param Length the length of Strv, or -1
 
    procedure G_New_Take_String (Self : out Gvariant; String : UTF8_String);
-   --  Creates a string Glib.Variant.Gvariant with the contents of String.
-   --  String must be valid UTF-8, and must not be null. To encode
-   --  potentially-null strings, use this with g_variant_new_maybe.
-   --  After this call, String belongs to the Glib.Variant.Gvariant and may no
-   --  longer be modified by the caller. The memory of Data has to be
-   --  dynamically allocated and will eventually be freed with g_free.
-   --  You must not modify or access String in any other way after passing it
-   --  to this function. It is even possible that String is immediately freed.
+   --  Creates a string GVariant with the contents of String, which must be
+   --  valid UTF-8. GtkAda copies String into a C buffer and transfers that
+   --  buffer to the variant. The caller's Ada string remains usable after the
+   --  call.
+   --  The new variant has a floating reference. Release it with Unref when it
+   --  is no longer needed, unless its ownership has been transferred to a
+   --  container.
    --  Since: gtk+ 2.38
    --  @param String a normal UTF-8 nul-terminated string
 
    function Gvariant_New_Take_String (String : UTF8_String) return Gvariant;
-   --  Creates a string Glib.Variant.Gvariant with the contents of String.
-   --  String must be valid UTF-8, and must not be null. To encode
-   --  potentially-null strings, use this with g_variant_new_maybe.
-   --  After this call, String belongs to the Glib.Variant.Gvariant and may no
-   --  longer be modified by the caller. The memory of Data has to be
-   --  dynamically allocated and will eventually be freed with g_free.
-   --  You must not modify or access String in any other way after passing it
-   --  to this function. It is even possible that String is immediately freed.
+   --  Creates a string GVariant with the contents of String, which must be
+   --  valid UTF-8. GtkAda copies String into a C buffer and transfers that
+   --  buffer to the variant. The caller's Ada string remains usable after the
+   --  call.
+   --  The new variant has a floating reference. Release it with Unref when it
+   --  is no longer needed, unless its ownership has been transferred to a
+   --  container.
    --  Since: gtk+ 2.38
    --  @param String a normal UTF-8 nul-terminated string
 
@@ -805,16 +839,16 @@ package Glib.Variant is
    function Get_Bytestring_Array
       (Self   : Gvariant;
        Length : access Gsize := null) return GNAT.Strings.String_List;
-   --  Gets the contents of an array of array of bytes Glib.Variant.Gvariant.
-   --  This call makes a shallow copy; the return result should be released
-   --  with g_free, but the individual strings must not be modified.
-   --  If Length is non-null then the number of elements in the result is
-   --  stored there. In any case, the resulting array will be null-terminated.
-   --  For an empty array, Length will be set to 0 and a pointer to a null
-   --  pointer will be returned.
+   --  Gets the contents of a GVariant array of byte strings as an Ada string
+   --  list. If Length is non-null, the number of elements is stored there. An
+   --  empty variant array returns an empty list.
+   --  GtkAda copies the strings and frees only the temporary C pointer array.
+   --  The returned strings remain valid after the variant is released. Free
+   --  each returned Ada string with GNAT.Strings.Free when it is no longer
+   --  needed.
    --  Since: gtk+ 2.26
    --  @param Length the length of the result, or null
-   --  @return an array of constant strings
+   --  @return independent Ada copies of the byte strings
 
    function Get_Child_Value (Self : Gvariant; Index : Gsize) return Gvariant;
    --  Reads a child item out of a container Glib.Variant.Gvariant instance.
@@ -838,6 +872,15 @@ package Glib.Variant is
    --  Since: gtk+ 2.24
    --  @param Index the index of the child to fetch
    --  @return the child at the specified index. Has
+   --  transfer-ownership='full'.
+
+   function Get_Data_As_Bytes (Self : Gvariant) return Glib.Bytes.Gbytes;
+   --  Returns a pointer to the serialized form of a Glib.Variant.Gvariant
+   --  instance. The semantics of this function are exactly the same as
+   --  g_variant_get_data, except that the returned Glib.Bytes.Gbytes holds a
+   --  reference to the variant data.
+   --  Since: gtk+ 2.36
+   --  @return A new Glib.Bytes.Gbytes representing the variant data. Has
    --  transfer-ownership='full'.
 
    function Get_Double (Self : Gvariant) return Gdouble;
@@ -911,16 +954,16 @@ package Glib.Variant is
    function Get_Objv
       (Self   : Gvariant;
        Length : access Gsize := null) return GNAT.Strings.String_List;
-   --  Gets the contents of an array of object paths Glib.Variant.Gvariant.
-   --  This call makes a shallow copy; the return result should be released
-   --  with g_free, but the individual strings must not be modified.
-   --  If Length is non-null then the number of elements in the result is
-   --  stored there. In any case, the resulting array will be null-terminated.
-   --  For an empty array, Length will be set to 0 and a pointer to a null
-   --  pointer will be returned.
+   --  Gets the contents of a GVariant array of object paths as an Ada string
+   --  list. If Length is non-null, the number of elements is stored there. An
+   --  empty variant array returns an empty list.
+   --  GtkAda copies the strings and frees only the temporary C pointer array.
+   --  The returned strings remain valid after the variant is released. Free
+   --  each returned Ada string with GNAT.Strings.Free when it is no longer
+   --  needed.
    --  Since: gtk+ 2.30
    --  @param Length the length of the result, or null
-   --  @return an array of constant strings
+   --  @return independent Ada copies of the object paths
 
    function Get_Size (Self : Gvariant) return Gsize;
    --  Determines the number of bytes that would be required to store Value
@@ -958,16 +1001,16 @@ package Glib.Variant is
    function Get_Strv
       (Self   : Gvariant;
        Length : access Gsize := null) return GNAT.Strings.String_List;
-   --  Gets the contents of an array of strings Glib.Variant.Gvariant. This
-   --  call makes a shallow copy; the return result should be released with
-   --  g_free, but the individual strings must not be modified.
-   --  If Length is non-null then the number of elements in the result is
-   --  stored there. In any case, the resulting array will be null-terminated.
-   --  For an empty array, Length will be set to 0 and a pointer to a null
-   --  pointer will be returned.
+   --  Gets the contents of a GVariant array of strings as an Ada string list.
+   --  If Length is non-null, the number of elements is stored there. An empty
+   --  variant array returns an empty list.
+   --  GtkAda copies the strings and frees only the temporary C pointer array.
+   --  The returned strings remain valid after the variant is released. Free
+   --  each returned Ada string with GNAT.Strings.Free when it is no longer
+   --  needed.
    --  Since: gtk+ 2.24
    --  @param Length the length of the result, or null
-   --  @return an array of constant strings
+   --  @return independent Ada copies of the strings
 
    function Get_Type (Self : Gvariant) return Gvariant_Type;
    --  Determines the type of Value.

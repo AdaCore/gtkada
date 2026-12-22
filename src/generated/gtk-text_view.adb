@@ -729,6 +729,22 @@ package body Gtk.Text_View is
       return Internal (Get_Object (View));
    end Get_Wrap_Mode;
 
+   --------------------------------
+   -- Im_Context_Filter_Keypress --
+   --------------------------------
+
+   function Im_Context_Filter_Keypress
+      (View  : not null access Gtk_Text_View_Record;
+       Event : Gdk.Event.Gdk_Event) return Boolean
+   is
+      function Internal
+         (View  : System.Address;
+          Event : System.Address) return Glib.Gboolean;
+      pragma Import (C, Internal, "gtk_text_view_im_context_filter_keypress");
+   begin
+      return Internal (Get_Object (View), Get_Object (Event)) /= 0;
+   end Im_Context_Filter_Keypress;
+
    ------------------------
    -- Move_Mark_Onscreen --
    ------------------------
@@ -1336,15 +1352,14 @@ package body Gtk.Text_View is
 
    function Get_Border
       (Self   : not null access Gtk_Text_View_Record;
-       Border : out Gtk.Scrollable.Gtk_Border) return Boolean
+       Border : out Gtk.Border.Gtk_Border) return Boolean
    is
       function Internal
          (Self       : System.Address;
-          Acc_Border : access Gtk.Scrollable.Gtk_Border)
-          return Glib.Gboolean;
+          Acc_Border : access Gtk.Border.Gtk_Border) return Glib.Gboolean;
       pragma Import (C, Internal, "gtk_scrollable_get_border");
-      Acc_Border     : aliased Gtk.Scrollable.Gtk_Border;
-      Tmp_Acc_Border : aliased Gtk.Scrollable.Gtk_Border;
+      Acc_Border     : aliased Gtk.Border.Gtk_Border;
+      Tmp_Acc_Border : aliased Gtk.Border.Gtk_Border;
       Tmp_Return     : Glib.Gboolean;
    begin
       Tmp_Return := Internal (Get_Object (Self), Tmp_Acc_Border'Access);
@@ -2366,11 +2381,14 @@ package body Gtk.Text_View is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_GObject_Gtk_Text_Extend_Selection_Gtk_Text_Iter_Gtk_Text_Iter_Gtk_Text_Iter_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Gtk_Text_Extend_Selection (Params, 1), Unchecked_To_Gtk_Text_Iter (Params, 2), Unchecked_To_Gtk_Text_Iter (Params, 3), Unchecked_To_Gtk_Text_Iter (Params, 4));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Gtk_Text_Extend_Selection (Params, 1), Unchecked_To_Gtk_Text_Iter (Params, 2), Unchecked_To_Gtk_Text_Iter (Params, 3), Unchecked_To_Gtk_Text_Iter (Params, 4));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_GObject_Gtk_Text_Extend_Selection_Gtk_Text_Iter_Gtk_Text_Iter_Gtk_Text_Iter_Boolean;
 
    ------------------------------------
@@ -2514,11 +2532,14 @@ package body Gtk.Text_View is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_Gtk_Text_View_Gtk_Text_Extend_Selection_Gtk_Text_Iter_Gtk_Text_Iter_Gtk_Text_Iter_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gtk_Text_View := Gtk_Text_View (Unchecked_To_Object (Params, 0));
-      V   : aliased Boolean := H (Obj, Unchecked_To_Gtk_Text_Extend_Selection (Params, 1), Unchecked_To_Gtk_Text_Iter (Params, 2), Unchecked_To_Gtk_Text_Iter (Params, 3), Unchecked_To_Gtk_Text_Iter (Params, 4));
+      V   : aliased Boolean;
    begin
+      V := H (Obj, Unchecked_To_Gtk_Text_Extend_Selection (Params, 1), Unchecked_To_Gtk_Text_Iter (Params, 2), Unchecked_To_Gtk_Text_Iter (Params, 3), Unchecked_To_Gtk_Text_Iter (Params, 4));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_Gtk_Text_View_Gtk_Text_Extend_Selection_Gtk_Text_Iter_Gtk_Text_Iter_Gtk_Text_Iter_Boolean;
 
    ------------------------------------------

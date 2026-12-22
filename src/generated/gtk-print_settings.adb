@@ -71,6 +71,7 @@ package body Gtk.Print_Settings is
       Func : constant Gtk_Print_Settings_Func := To_Gtk_Print_Settings_Func (User_Data);
    begin
       Func (Gtkada.Bindings.Value_Allowing_Null (Key), Gtkada.Bindings.Value_Allowing_Null (Value));
+   exception when E : others => Process_Exception (E);
    end Internal_Gtk_Print_Settings_Func;
 
    package Type_Conversion_Gtk_Print_Settings is new Glib.Type_Conversion_Hooks.Hook_Registrator
@@ -99,6 +100,10 @@ package body Gtk.Print_Settings is
    begin
       Self := new Gtk_Print_Settings_Record;
       Gtk.Print_Settings.Initialize_From_File (Self, File_Name, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
    end Gtk_New_From_File;
 
    ---------------------------
@@ -127,6 +132,10 @@ package body Gtk.Print_Settings is
    begin
       Self := new Gtk_Print_Settings_Record;
       Gtk.Print_Settings.Initialize_From_Key_File (Self, Key_File, Group_Name, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
    end Gtk_New_From_Key_File;
 
    ----------------------------
@@ -148,9 +157,13 @@ package body Gtk.Print_Settings is
       (File_Name : UTF8_String;
        Error     : out Glib.Error.GError) return Gtk_Print_Settings
    is
-      Self : constant Gtk_Print_Settings := new Gtk_Print_Settings_Record;
+      Self : Gtk_Print_Settings := new Gtk_Print_Settings_Record;
    begin
       Gtk.Print_Settings.Initialize_From_File (Self, File_Name, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
       return Self;
    end Gtk_Print_Settings_New_From_File;
 
@@ -176,9 +189,13 @@ package body Gtk.Print_Settings is
        Group_Name : UTF8_String := "";
        Error      : out Glib.Error.GError) return Gtk_Print_Settings
    is
-      Self : constant Gtk_Print_Settings := new Gtk_Print_Settings_Record;
+      Self : Gtk_Print_Settings := new Gtk_Print_Settings_Record;
    begin
       Gtk.Print_Settings.Initialize_From_Key_File (Self, Key_File, Group_Name, Error);
+      if Error /= null then
+         Self.Deallocate;
+         Self := null;
+      end if;
       return Self;
    end Gtk_Print_Settings_New_From_Key_File;
 
@@ -214,6 +231,7 @@ package body Gtk.Print_Settings is
       Tmp_File_Name : Gtkada.Types.Chars_Ptr := New_String (File_Name);
       Tmp_Return    : System.Address;
    begin
+      Error := null;
       if not Self.Is_Created then
          Tmp_Return := Internal (Tmp_File_Name, Acc_Error'Access);
          Error := Acc_Error;
@@ -259,6 +277,7 @@ package body Gtk.Print_Settings is
       Tmp_Group_Name : Gtkada.Types.Chars_Ptr;
       Tmp_Return     : System.Address;
    begin
+      Error := null;
       if not Self.Is_Created then
          Tmp_Group_Name :=
            (if Group_Name = ""
@@ -358,6 +377,7 @@ package body Gtk.Print_Settings is
          D : constant Users.Internal_Data_Access := Users.Convert (User_Data);
       begin
          To_Gtk_Print_Settings_Func (D.Func) (Gtkada.Bindings.Value_Allowing_Null (Key), Gtkada.Bindings.Value_Allowing_Null (Value), D.Data.all);
+      exception when E : others => Process_Exception (E);
       end Internal_Cb;
 
    end Foreach_User_Data;

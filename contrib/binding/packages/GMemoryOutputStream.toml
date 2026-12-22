@@ -1,0 +1,29 @@
+# ============================================================
+#   GIOMemoryOutputStream
+# ============================================================
+
+ada = "Glib.Memory_Output_Stream"
+
+[[extra.with_body]]
+pkg = "Glib.Object"
+
+[[extra.type]]
+ctype="GReallocFunc"
+ada="Grealloc_Func"
+text='''
+   type Grealloc_Func is access function (Data : System.Address; Size : Gsize) return System.Address
+     with Convention => C;
+   --  Changes the size of the memory block pointed to by Data to Size bytes.
+   --  The function should have the same semantics as realloc().
+   --
+   --  @param Data memory block to reallocate
+   --  @param Size size to reallocate Data to
+'''
+
+[[method]]
+id="g_memory_output_stream_new"
+
+[[method.parameter]]
+name = "realloc_function"
+type = "Grealloc_Func"
+

@@ -31,6 +31,17 @@ pragma Warnings(On);
 
 package body Glib.File_Info is
 
+   function Convert (R : Glib.File_Info.Gfile_Info) return System.Address is
+   begin
+      return Get_Object (R);
+   end Convert;
+
+   function Convert (R : System.Address) return Glib.File_Info.Gfile_Info is
+      Stub : Glib.File_Info.Gfile_Info_Record;
+   begin
+      return Glib.File_Info.Gfile_Info (Glib.Object.Get_User_Data (R, Stub));
+   end Convert;
+
    package Type_Conversion_Gfile_Info is new Glib.Type_Conversion_Hooks.Hook_Registrator
      (Get_Type'Access, Gfile_Info_Record);
    pragma Unreferenced (Type_Conversion_Gfile_Info);
@@ -106,6 +117,20 @@ package body Glib.File_Info is
       return Glib.File_Info.Gfile_Info (Get_User_Data (Internal (Get_Object (Self)), Stub_Gfile_Info));
    end Dup;
 
+   --------------------------
+   -- Get_Access_Date_Time --
+   --------------------------
+
+   function Get_Access_Date_Time
+      (Self : not null access Gfile_Info_Record)
+       return Glib.Date_Time.Gdate_Time
+   is
+      function Internal (Self : System.Address) return System.Address;
+      pragma Import (C, Internal, "g_file_info_get_access_date_time");
+   begin
+      return From_Object (Internal (Get_Object (Self)));
+   end Get_Access_Date_Time;
+
    -----------------------------
    -- Get_Attribute_As_String --
    -----------------------------
@@ -165,6 +190,34 @@ package body Glib.File_Info is
       Free (Tmp_Attribute);
       return Gtkada.Bindings.Value_Allowing_Null (Tmp_Return);
    end Get_Attribute_Byte_String;
+
+   ------------------------
+   -- Get_Attribute_Data --
+   ------------------------
+
+   function Get_Attribute_Data
+      (Self      : not null access Gfile_Info_Record;
+       Attribute : UTF8_String;
+       The_Type  : access Glib.GEnums.GFile_Attribute_Type := null;
+       Value_Pp  : access System.Address := null;
+       Status    : access Glib.GEnums.GFile_Attribute_Status := null)
+       return Boolean
+   is
+      function Internal
+         (Self      : System.Address;
+          Attribute : Gtkada.Types.Chars_Ptr;
+          The_Type  : access Glib.GEnums.GFile_Attribute_Type;
+          Value_Pp  : access System.Address;
+          Status    : access Glib.GEnums.GFile_Attribute_Status)
+          return Glib.Gboolean;
+      pragma Import (C, Internal, "g_file_info_get_attribute_data");
+      Tmp_Attribute : Gtkada.Types.Chars_Ptr := New_String (Attribute);
+      Tmp_Return    : Glib.Gboolean;
+   begin
+      Tmp_Return := Internal (Get_Object (Self), Tmp_Attribute, The_Type, Value_Pp, Status);
+      Free (Tmp_Attribute);
+      return Tmp_Return /= 0;
+   end Get_Attribute_Data;
 
    -----------------------------
    -- Get_Attribute_File_Path --
@@ -248,6 +301,27 @@ package body Glib.File_Info is
    end Get_Attribute_Object;
 
    --------------------------
+   -- Get_Attribute_Status --
+   --------------------------
+
+   function Get_Attribute_Status
+      (Self      : not null access Gfile_Info_Record;
+       Attribute : UTF8_String) return Glib.GEnums.GFile_Attribute_Status
+   is
+      function Internal
+         (Self      : System.Address;
+          Attribute : Gtkada.Types.Chars_Ptr)
+          return Glib.GEnums.GFile_Attribute_Status;
+      pragma Import (C, Internal, "g_file_info_get_attribute_status");
+      Tmp_Attribute : Gtkada.Types.Chars_Ptr := New_String (Attribute);
+      Tmp_Return    : Glib.GEnums.GFile_Attribute_Status;
+   begin
+      Tmp_Return := Internal (Get_Object (Self), Tmp_Attribute);
+      Free (Tmp_Attribute);
+      return Tmp_Return;
+   end Get_Attribute_Status;
+
+   --------------------------
    -- Get_Attribute_String --
    --------------------------
 
@@ -284,8 +358,29 @@ package body Glib.File_Info is
    begin
       Tmp_Return := Internal (Get_Object (Self), Tmp_Attribute);
       Free (Tmp_Attribute);
-      return To_String_List (Tmp_Return.all);
+      return To_String_List (Tmp_Return);
    end Get_Attribute_Stringv;
+
+   ------------------------
+   -- Get_Attribute_Type --
+   ------------------------
+
+   function Get_Attribute_Type
+      (Self      : not null access Gfile_Info_Record;
+       Attribute : UTF8_String) return Glib.GEnums.GFile_Attribute_Type
+   is
+      function Internal
+         (Self      : System.Address;
+          Attribute : Gtkada.Types.Chars_Ptr)
+          return Glib.GEnums.GFile_Attribute_Type;
+      pragma Import (C, Internal, "g_file_info_get_attribute_type");
+      Tmp_Attribute : Gtkada.Types.Chars_Ptr := New_String (Attribute);
+      Tmp_Return    : Glib.GEnums.GFile_Attribute_Type;
+   begin
+      Tmp_Return := Internal (Get_Object (Self), Tmp_Attribute);
+      Free (Tmp_Attribute);
+      return Tmp_Return;
+   end Get_Attribute_Type;
 
    --------------------------
    -- Get_Attribute_Uint32 --
@@ -340,6 +435,34 @@ package body Glib.File_Info is
    begin
       return Gtkada.Bindings.Value_Allowing_Null (Internal (Get_Object (Self)));
    end Get_Content_Type;
+
+   ----------------------------
+   -- Get_Creation_Date_Time --
+   ----------------------------
+
+   function Get_Creation_Date_Time
+      (Self : not null access Gfile_Info_Record)
+       return Glib.Date_Time.Gdate_Time
+   is
+      function Internal (Self : System.Address) return System.Address;
+      pragma Import (C, Internal, "g_file_info_get_creation_date_time");
+   begin
+      return From_Object (Internal (Get_Object (Self)));
+   end Get_Creation_Date_Time;
+
+   -----------------------
+   -- Get_Deletion_Date --
+   -----------------------
+
+   function Get_Deletion_Date
+      (Self : not null access Gfile_Info_Record)
+       return Glib.Date_Time.Gdate_Time
+   is
+      function Internal (Self : System.Address) return System.Address;
+      pragma Import (C, Internal, "g_file_info_get_deletion_date");
+   begin
+      return From_Object (Internal (Get_Object (Self)));
+   end Get_Deletion_Date;
 
    ----------------------
    -- Get_Display_Name --
@@ -447,6 +570,20 @@ package body Glib.File_Info is
    begin
       return Internal (Get_Object (Self)) /= 0;
    end Get_Is_Symlink;
+
+   --------------------------------
+   -- Get_Modification_Date_Time --
+   --------------------------------
+
+   function Get_Modification_Date_Time
+      (Self : not null access Gfile_Info_Record)
+       return Glib.Date_Time.Gdate_Time
+   is
+      function Internal (Self : System.Address) return System.Address;
+      pragma Import (C, Internal, "g_file_info_get_modification_date_time");
+   begin
+      return From_Object (Internal (Get_Object (Self)));
+   end Get_Modification_Date_Time;
 
    --------------
    -- Get_Name --
@@ -597,6 +734,42 @@ package body Glib.File_Info is
       Free (Tmp_Attribute);
    end Remove_Attribute;
 
+   --------------------------
+   -- Set_Access_Date_Time --
+   --------------------------
+
+   procedure Set_Access_Date_Time
+      (Self  : not null access Gfile_Info_Record;
+       Atime : Glib.Date_Time.Gdate_Time)
+   is
+      procedure Internal (Self : System.Address; Atime : System.Address);
+      pragma Import (C, Internal, "g_file_info_set_access_date_time");
+   begin
+      Internal (Get_Object (Self), Get_Object (Atime));
+   end Set_Access_Date_Time;
+
+   -------------------
+   -- Set_Attribute --
+   -------------------
+
+   procedure Set_Attribute
+      (Self      : not null access Gfile_Info_Record;
+       Attribute : UTF8_String;
+       The_Type  : Glib.GEnums.GFile_Attribute_Type;
+       Value_P   : System.Address)
+   is
+      procedure Internal
+         (Self      : System.Address;
+          Attribute : Gtkada.Types.Chars_Ptr;
+          The_Type  : Glib.GEnums.GFile_Attribute_Type;
+          Value_P   : System.Address);
+      pragma Import (C, Internal, "g_file_info_set_attribute");
+      Tmp_Attribute : Gtkada.Types.Chars_Ptr := New_String (Attribute);
+   begin
+      Internal (Get_Object (Self), Tmp_Attribute, The_Type, Value_P);
+      Free (Tmp_Attribute);
+   end Set_Attribute;
+
    ---------------------------
    -- Set_Attribute_Boolean --
    ---------------------------
@@ -722,6 +895,29 @@ package body Glib.File_Info is
    end Set_Attribute_Object;
 
    --------------------------
+   -- Set_Attribute_Status --
+   --------------------------
+
+   function Set_Attribute_Status
+      (Self      : not null access Gfile_Info_Record;
+       Attribute : UTF8_String;
+       Status    : Glib.GEnums.GFile_Attribute_Status) return Boolean
+   is
+      function Internal
+         (Self      : System.Address;
+          Attribute : Gtkada.Types.Chars_Ptr;
+          Status    : Glib.GEnums.GFile_Attribute_Status)
+          return Glib.Gboolean;
+      pragma Import (C, Internal, "g_file_info_set_attribute_status");
+      Tmp_Attribute : Gtkada.Types.Chars_Ptr := New_String (Attribute);
+      Tmp_Return    : Glib.Gboolean;
+   begin
+      Tmp_Return := Internal (Get_Object (Self), Tmp_Attribute, Status);
+      Free (Tmp_Attribute);
+      return Tmp_Return /= 0;
+   end Set_Attribute_Status;
+
+   --------------------------
    -- Set_Attribute_String --
    --------------------------
 
@@ -823,6 +1019,22 @@ package body Glib.File_Info is
       Free (Tmp_Content_Type);
    end Set_Content_Type;
 
+   ----------------------------
+   -- Set_Creation_Date_Time --
+   ----------------------------
+
+   procedure Set_Creation_Date_Time
+      (Self          : not null access Gfile_Info_Record;
+       Creation_Time : Glib.Date_Time.Gdate_Time)
+   is
+      procedure Internal
+         (Self          : System.Address;
+          Creation_Time : System.Address);
+      pragma Import (C, Internal, "g_file_info_set_creation_date_time");
+   begin
+      Internal (Get_Object (Self), Get_Object (Creation_Time));
+   end Set_Creation_Date_Time;
+
    ----------------------
    -- Set_Display_Name --
    ----------------------
@@ -914,6 +1126,20 @@ package body Glib.File_Info is
    begin
       Internal (Get_Object (Self), Boolean'Pos (Is_Symlink));
    end Set_Is_Symlink;
+
+   --------------------------------
+   -- Set_Modification_Date_Time --
+   --------------------------------
+
+   procedure Set_Modification_Date_Time
+      (Self  : not null access Gfile_Info_Record;
+       Mtime : Glib.Date_Time.Gdate_Time)
+   is
+      procedure Internal (Self : System.Address; Mtime : System.Address);
+      pragma Import (C, Internal, "g_file_info_set_modification_date_time");
+   begin
+      Internal (Get_Object (Self), Get_Object (Mtime));
+   end Set_Modification_Date_Time;
 
    --------------
    -- Set_Name --

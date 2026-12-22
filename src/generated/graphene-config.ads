@@ -1,4 +1,3 @@
-
 ------------------------------------------------------------------------------
 --                                                                          --
 --      Copyright (C) 1998-2000 E. Briot, J. Brobecker and A. Charlet       --
@@ -22,6 +21,7 @@
 --                                                                          --
 ------------------------------------------------------------------------------
 
+--  Binding to the Config class
 
 pragma Warnings (Off, "*is already use-visible*");
 with Interfaces.C; use Interfaces.C;

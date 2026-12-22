@@ -143,6 +143,58 @@ package body Glib.Application is
       Internal (Get_Object (Self));
    end Activate;
 
+   ---------------------
+   -- Add_Main_Option --
+   ---------------------
+
+   procedure Add_Main_Option
+      (Self            : not null access Gapplication_Record;
+       Long_Name       : UTF8_String;
+       Short_Name      : gchar;
+       Flags           : Glib.Option.GOption_Flags;
+       Arg             : Glib.Option.GOption_Arg;
+       Description     : UTF8_String;
+       Arg_Description : UTF8_String := "")
+   is
+      procedure Internal
+         (Self            : System.Address;
+          Long_Name       : Gtkada.Types.Chars_Ptr;
+          Short_Name      : gchar;
+          Flags           : Glib.Option.GOption_Flags;
+          Arg             : Glib.Option.GOption_Arg;
+          Description     : Gtkada.Types.Chars_Ptr;
+          Arg_Description : Gtkada.Types.Chars_Ptr);
+      pragma Import (C, Internal, "g_application_add_main_option");
+      Tmp_Long_Name       : Gtkada.Types.Chars_Ptr := New_String (Long_Name);
+      Tmp_Description     : Gtkada.Types.Chars_Ptr := New_String (Description);
+      Tmp_Arg_Description : Gtkada.Types.Chars_Ptr;
+   begin
+      Tmp_Arg_Description :=
+        (if Arg_Description = ""
+         then Gtkada.Types.Null_Ptr
+         else New_String (Arg_Description));
+      Internal (Get_Object (Self), Tmp_Long_Name, Short_Name, Flags, Arg, Tmp_Description, Tmp_Arg_Description);
+      Free (Tmp_Arg_Description);
+      Free (Tmp_Description);
+      Free (Tmp_Long_Name);
+   end Add_Main_Option;
+
+   ----------------------
+   -- Add_Option_Group --
+   ----------------------
+
+   procedure Add_Option_Group
+      (Self  : not null access Gapplication_Record;
+       Group : Glib.Option.GOption_Group)
+   is
+      procedure Internal
+         (Self  : System.Address;
+          Group : Glib.Option.GOption_Group);
+      pragma Import (C, Internal, "g_application_add_option_group");
+   begin
+      Internal (Get_Object (Self), Group);
+   end Add_Option_Group;
+
    ------------------------
    -- Bind_Busy_Property --
    ------------------------
@@ -162,6 +214,26 @@ package body Glib.Application is
       Internal (Get_Object (Self), Object, Tmp_Property);
       Free (Tmp_Property);
    end Bind_Busy_Property;
+
+   -------------------------
+   -- Create_File_For_Arg --
+   -------------------------
+
+   function Create_File_For_Arg
+      (Self : not null access Gapplication_Command_Line_Record;
+       Arg  : UTF8_String) return Glib.GFile.Gfile
+   is
+      function Internal
+         (Self : System.Address;
+          Arg  : Gtkada.Types.Chars_Ptr) return Glib.GFile.Gfile;
+      pragma Import (C, Internal, "g_application_command_line_create_file_for_arg");
+      Tmp_Arg    : Gtkada.Types.Chars_Ptr := New_String (Arg);
+      Tmp_Return : Glib.GFile.Gfile;
+   begin
+      Tmp_Return := Internal (Get_Object (Self), Tmp_Arg);
+      Free (Tmp_Arg);
+      return Tmp_Return;
+   end Create_File_For_Arg;
 
    ----------
    -- Done --
@@ -245,7 +317,7 @@ package body Glib.Application is
          (Self : System.Address) return chars_ptr_array_access;
       pragma Import (C, Internal, "g_application_command_line_get_environ");
    begin
-      return To_String_List (Internal (Get_Object (Self)).all);
+      return To_String_List (Internal (Get_Object (Self)));
    end Get_Environ;
 
    ---------------------
@@ -369,6 +441,21 @@ package body Glib.Application is
       return Gtkada.Bindings.Value_Allowing_Null (Internal (Get_Object (Self)));
    end Get_Resource_Base_Path;
 
+   ---------------
+   -- Get_Stdin --
+   ---------------
+
+   function Get_Stdin
+      (Self : not null access Gapplication_Command_Line_Record)
+       return Glib.Input_Stream.Ginput_Stream
+   is
+      function Internal (Self : System.Address) return System.Address;
+      pragma Import (C, Internal, "g_application_command_line_get_stdin");
+      Stub_Ginput_Stream : Glib.Input_Stream.Ginput_Stream_Record;
+   begin
+      return Glib.Input_Stream.Ginput_Stream (Get_User_Data (Internal (Get_Object (Self)), Stub_Ginput_Stream));
+   end Get_Stdin;
+
    -----------------
    -- Get_Version --
    -----------------
@@ -424,6 +511,27 @@ package body Glib.Application is
    begin
       Internal (Get_Object (Self));
    end Mark_Busy;
+
+   ----------
+   -- Open --
+   ----------
+
+   procedure Open
+      (Self  : not null access Gapplication_Record;
+       Files : GFile_Array;
+       Hint  : UTF8_String)
+   is
+      procedure Internal
+         (Self    : System.Address;
+          Files   : System.Address;
+          N_Files : Glib.Gint;
+          Hint    : Gtkada.Types.Chars_Ptr);
+      pragma Import (C, Internal, "g_application_open");
+      Tmp_Hint : Gtkada.Types.Chars_Ptr := New_String (Hint);
+   begin
+      Internal (Get_Object (Self), Files'Address, Glib.Gint (Files'Length), Tmp_Hint);
+      Free (Tmp_Hint);
+   end Open;
 
    -------------------
    -- Print_Literal --
@@ -1205,6 +1313,16 @@ package body Glib.Application is
    function Address_To_Cb is new Ada.Unchecked_Conversion
      (System.Address, Cb_GObject_Boolean);
 
+   function Cb_To_Address is new Ada.Unchecked_Conversion
+     (Cb_Gapplication_GFile_Array_Gint_UTF8_String_Void, System.Address);
+   function Address_To_Cb is new Ada.Unchecked_Conversion
+     (System.Address, Cb_Gapplication_GFile_Array_Gint_UTF8_String_Void);
+
+   function Cb_To_Address is new Ada.Unchecked_Conversion
+     (Cb_GObject_GFile_Array_Gint_UTF8_String_Void, System.Address);
+   function Address_To_Cb is new Ada.Unchecked_Conversion
+     (System.Address, Cb_GObject_GFile_Array_Gint_UTF8_String_Void);
+
    procedure Connect
       (Object  : access Gapplication_Record'Class;
        C_Name  : Glib.Signal_Name;
@@ -1221,6 +1339,12 @@ package body Glib.Application is
       (Object  : access Gapplication_Record'Class;
        C_Name  : Glib.Signal_Name;
        Handler : Cb_Gapplication_Boolean;
+       After   : Boolean);
+
+   procedure Connect
+      (Object  : access Gapplication_Record'Class;
+       C_Name  : Glib.Signal_Name;
+       Handler : Cb_Gapplication_GFile_Array_Gint_UTF8_String_Void;
        After   : Boolean);
 
    procedure Connect_Slot
@@ -1244,6 +1368,13 @@ package body Glib.Application is
        After   : Boolean;
        Slot    : access Glib.Object.GObject_Record'Class := null);
 
+   procedure Connect_Slot
+      (Object  : access Gapplication_Record'Class;
+       C_Name  : Glib.Signal_Name;
+       Handler : Cb_GObject_GFile_Array_Gint_UTF8_String_Void;
+       After   : Boolean;
+       Slot    : access Glib.Object.GObject_Record'Class := null);
+
    procedure Marsh_GObject_Boolean
       (Closure         : GClosure;
        Return_Value    : Glib.Values.GValue;
@@ -1252,6 +1383,15 @@ package body Glib.Application is
        Invocation_Hint : System.Address;
        User_Data       : System.Address);
    pragma Convention (C, Marsh_GObject_Boolean);
+
+   procedure Marsh_GObject_GFile_Array_Gint_UTF8_String_Void
+      (Closure         : GClosure;
+       Return_Value    : Glib.Values.GValue;
+       N_Params        : Glib.Guint;
+       Params          : Glib.Values.C_GValues;
+       Invocation_Hint : System.Address;
+       User_Data       : System.Address);
+   pragma Convention (C, Marsh_GObject_GFile_Array_Gint_UTF8_String_Void);
 
    procedure Marsh_GObject_Gapplication_Command_Line_Gint
       (Closure         : GClosure;
@@ -1279,6 +1419,15 @@ package body Glib.Application is
        Invocation_Hint : System.Address;
        User_Data       : System.Address);
    pragma Convention (C, Marsh_Gapplication_Boolean);
+
+   procedure Marsh_Gapplication_GFile_Array_Gint_UTF8_String_Void
+      (Closure         : GClosure;
+       Return_Value    : Glib.Values.GValue;
+       N_Params        : Glib.Guint;
+       Params          : Glib.Values.C_GValues;
+       Invocation_Hint : System.Address;
+       User_Data       : System.Address);
+   pragma Convention (C, Marsh_Gapplication_GFile_Array_Gint_UTF8_String_Void);
 
    procedure Marsh_Gapplication_Gapplication_Command_Line_Gint
       (Closure         : GClosure;
@@ -1355,6 +1504,25 @@ package body Glib.Application is
          After       => After);
    end Connect;
 
+   -------------
+   -- Connect --
+   -------------
+
+   procedure Connect
+      (Object  : access Gapplication_Record'Class;
+       C_Name  : Glib.Signal_Name;
+       Handler : Cb_Gapplication_GFile_Array_Gint_UTF8_String_Void;
+       After   : Boolean)
+   is
+   begin
+      Unchecked_Do_Signal_Connect
+        (Object      => Object,
+         C_Name      => C_Name,
+         Marshaller  => Marsh_Gapplication_GFile_Array_Gint_UTF8_String_Void'Access,
+         Handler     => Cb_To_Address (Handler),--  Set in the closure
+         After       => After);
+   end Connect;
+
    ------------------
    -- Connect_Slot --
    ------------------
@@ -1418,6 +1586,27 @@ package body Glib.Application is
          After       => After);
    end Connect_Slot;
 
+   ------------------
+   -- Connect_Slot --
+   ------------------
+
+   procedure Connect_Slot
+      (Object  : access Gapplication_Record'Class;
+       C_Name  : Glib.Signal_Name;
+       Handler : Cb_GObject_GFile_Array_Gint_UTF8_String_Void;
+       After   : Boolean;
+       Slot    : access Glib.Object.GObject_Record'Class := null)
+   is
+   begin
+      Unchecked_Do_Signal_Connect
+        (Object      => Object,
+         C_Name      => C_Name,
+         Marshaller  => Marsh_GObject_GFile_Array_Gint_UTF8_String_Void'Access,
+         Handler     => Cb_To_Address (Handler),--  Set in the closure
+         Slot_Object => Slot,
+         After       => After);
+   end Connect_Slot;
+
    ---------------------------
    -- Marsh_GObject_Boolean --
    ---------------------------
@@ -1433,12 +1622,37 @@ package body Glib.Application is
       pragma Unreferenced (N_Params, Params, Invocation_Hint, User_Data);
       H   : constant Cb_GObject_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
-      V   : aliased Boolean := H (Obj);
+      V   : aliased Boolean;
    begin
+      V := H (Obj);
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_GObject_Boolean;
+
+   -----------------------------------------------------
+   -- Marsh_GObject_GFile_Array_Gint_UTF8_String_Void --
+   -----------------------------------------------------
+
+   procedure Marsh_GObject_GFile_Array_Gint_UTF8_String_Void
+      (Closure         : GClosure;
+       Return_Value    : Glib.Values.GValue;
+       N_Params        : Glib.Guint;
+       Params          : Glib.Values.C_GValues;
+       Invocation_Hint : System.Address;
+       User_Data       : System.Address)
+   is
+      pragma Unreferenced (Return_Value, N_Params, Invocation_Hint, User_Data);
+      H         : constant Cb_GObject_GFile_Array_Gint_UTF8_String_Void := Address_To_Cb (Get_Callback (Closure));
+      Obj       : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
+      Tmp_Files : constant Glib.GFile.GFile_Array (1 .. Natural (Unchecked_To_Gint (Params, 2))) with Import, Address => Unchecked_To_Address (Params, 1);
+   begin
+      H (Obj, Tmp_Files, Unchecked_To_UTF8_String (Params, 3));
+   exception
+      when E : others => Process_Exception (E);
+   end Marsh_GObject_GFile_Array_Gint_UTF8_String_Void;
 
    --------------------------------------------------
    -- Marsh_GObject_Gapplication_Command_Line_Gint --
@@ -1455,11 +1669,14 @@ package body Glib.Application is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_GObject_Gapplication_Command_Line_Gint := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Glib.Object.GObject := Glib.Object.Convert (Get_Data (Closure));
-      V   : aliased Glib.Gint := H (Obj, Glib.Application.Gapplication_Command_Line (Unchecked_To_Object (Params, 1)));
+      V   : aliased Glib.Gint;
    begin
+      V := H (Obj, Glib.Application.Gapplication_Command_Line (Unchecked_To_Object (Params, 1)));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_GObject_Gapplication_Command_Line_Gint;
 
    ------------------------
@@ -1498,12 +1715,37 @@ package body Glib.Application is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_Gapplication_Boolean := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gapplication := Gapplication (Unchecked_To_Object (Params, 0));
-      V   : aliased Boolean := H (Obj);
+      V   : aliased Boolean;
    begin
+      V := H (Obj);
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_Gapplication_Boolean;
+
+   ----------------------------------------------------------
+   -- Marsh_Gapplication_GFile_Array_Gint_UTF8_String_Void --
+   ----------------------------------------------------------
+
+   procedure Marsh_Gapplication_GFile_Array_Gint_UTF8_String_Void
+      (Closure         : GClosure;
+       Return_Value    : Glib.Values.GValue;
+       N_Params        : Glib.Guint;
+       Params          : Glib.Values.C_GValues;
+       Invocation_Hint : System.Address;
+       User_Data       : System.Address)
+   is
+      pragma Unreferenced (Return_Value, N_Params, Invocation_Hint, User_Data);
+      H         : constant Cb_Gapplication_GFile_Array_Gint_UTF8_String_Void := Address_To_Cb (Get_Callback (Closure));
+      Obj       : constant Gapplication := Gapplication (Unchecked_To_Object (Params, 0));
+      Tmp_Files : constant Glib.GFile.GFile_Array (1 .. Natural (Unchecked_To_Gint (Params, 2))) with Import, Address => Unchecked_To_Address (Params, 1);
+   begin
+      H (Obj, Tmp_Files, Unchecked_To_UTF8_String (Params, 3));
+   exception
+      when E : others => Process_Exception (E);
+   end Marsh_Gapplication_GFile_Array_Gint_UTF8_String_Void;
 
    -------------------------------------------------------
    -- Marsh_Gapplication_Gapplication_Command_Line_Gint --
@@ -1520,11 +1762,14 @@ package body Glib.Application is
       pragma Unreferenced (N_Params, Invocation_Hint, User_Data);
       H   : constant Cb_Gapplication_Gapplication_Command_Line_Gint := Address_To_Cb (Get_Callback (Closure));
       Obj : constant Gapplication := Gapplication (Unchecked_To_Object (Params, 0));
-      V   : aliased Glib.Gint := H (Obj, Glib.Application.Gapplication_Command_Line (Unchecked_To_Object (Params, 1)));
+      V   : aliased Glib.Gint;
    begin
+      V := H (Obj, Glib.Application.Gapplication_Command_Line (Unchecked_To_Object (Params, 1)));
       Set_Value (Return_Value, V'Address);
    exception
-      when E : others => Process_Exception (E);
+      when E : others =>
+         Set_Value (Return_Value, System.Null_Address);
+         Process_Exception (E);
    end Marsh_Gapplication_Gapplication_Command_Line_Gint;
 
    -----------------------------
@@ -1628,6 +1873,33 @@ package body Glib.Application is
    begin
       Connect_Slot (Self, "name-lost" & ASCII.NUL, Call, After, Slot);
    end On_Name_Lost;
+
+   -------------
+   -- On_Open --
+   -------------
+
+   procedure On_Open
+      (Self  : not null access Gapplication_Record;
+       Call  : Cb_Gapplication_GFile_Array_Gint_UTF8_String_Void;
+       After : Boolean := False)
+   is
+   begin
+      Connect (Self, "open" & ASCII.NUL, Call, After);
+   end On_Open;
+
+   -------------
+   -- On_Open --
+   -------------
+
+   procedure On_Open
+      (Self  : not null access Gapplication_Record;
+       Call  : Cb_GObject_GFile_Array_Gint_UTF8_String_Void;
+       Slot  : not null access Glib.Object.GObject_Record'Class;
+       After : Boolean := False)
+   is
+   begin
+      Connect_Slot (Self, "open" & ASCII.NUL, Call, After, Slot);
+   end On_Open;
 
    -----------------
    -- On_Shutdown --
